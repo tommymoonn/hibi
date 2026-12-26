@@ -1,0 +1,40 @@
+@theme {
+  --color-*: initial;
+  --color-ground: #17181b;
+  --color-backdrop: #08090a;
+  --color-surface: #222327;
+  --color-cell: #292a2f;
+  --color-raised: #2b2d32;
+  --color-hover: #34363c;
+  --color-active: #3d4048;
+  --color-line: #2f3136;
+  --color-edge: #3f4148;
+  --color-muted: #9a9da8;
+  --color-ink: #eeeff2;
+  --color-danger: #ff956b;
+
+  --font-sans:
+    'Instrument Sans Variable', 'Instrument Sans Fallback', system-ui,
+    sans-serif;
+  --font-serif: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 43rem;
+  --breakpoint-lg: 62rem;
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --shadow-float: 0 0 0 1px #3a3c43, 0 18px 44px -14px rgb(0 0 0 / 0.65);
+}
+
+/* --tint is the colour of the tracker an element belongs to. */
+@theme inline {
+  --color-tint: var(--tint);
+}
+
+/* The app wears one of two looks: see src/state/input.svelte.ts. */
+@custom-variant keys ([data-input='keys'] &);
+@custom-variant mouse ([data-input='mouse'] &);
+@custom-variant touch (@media (hover: none));

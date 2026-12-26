@@ -1,0 +1,125 @@
+@layer base {
+  :root {
+    /* In steps: vw changes for a moment as scrolling locks, and moves the page. */
+    --page-padding: 16px;
+    --page-top: clamp(18px, 4.6vh, 40px);
+
+    color-scheme: dark;
+
+    @variant sm {
+      --page-padding: 40px;
+    }
+
+    @media (width >= 80rem) {
+      --page-padding: 68px;
+    }
+  }
+
+  /*
+   * The page is the only thing that scrolls, so its scrollbar sits at the edge
+   * of the window. The gutter is always reserved: nothing moves sideways when a
+   * view gets long enough to scroll, or when a dialog locks scrolling.
+   */
+  html {
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+    scrollbar-gutter: stable;
+    background: var(--color-ground);
+    transition: background-color 180ms ease;
+  }
+
+  /* A backdrop never covers the gutter, so the gutter dims by itself. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    background: color-mix(
+      in srgb,
+      var(--color-ground) 45%,
+      var(--color-backdrop)
+    );
+  }
+
+  /*
+   * Keeps what scrolls into view clear of the pinned header and footer. Scroll
+   * padding on the page would do this for the pinned controls too, and move the
+   * page whenever one of them took focus.
+   */
+  main :is(button, section, [data-glide]) {
+    scroll-margin-block: calc(var(--page-top) + 150px) 150px;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font: 400 15px/1.45 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    cursor: pointer;
+    text-align: left;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.28;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  /* Focus rings belong to the keyboard. Text fields show focus their own way. */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  [data-input='mouse'] :focus-visible,
+  dialog:focus-visible,
+  textarea:focus-visible,
+  input:not([type='range']):focus-visible {
+    outline: none;
+  }
+
+  /* A slim thumb floating in its gutter, with no track and no arrows. */
+  ::-webkit-scrollbar {
+    width: 14px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    min-height: 48px;
+    border: 4px solid transparent;
+    border-radius: 99px;
+    background: var(--color-edge) content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #5a5d67;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--color-edge) transparent;
+      scrollbar-width: thin;
+    }
+  }
+
+  /* Set while a whole view is swapped, when nothing should animate: motion.ts. */
+  [data-still] *,
+  [data-still] *::before,
+  [data-still] *::after {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-property: opacity, color, background-color !important;
+    }
+  }
+}

@@ -1,0 +1,72 @@
+/* Buttons press in. Nothing grows on hover. */
+@utility pressable {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease;
+
+  &:active {
+    transform: scale(var(--press, 0.97));
+  }
+}
+
+/* A panel growing out of what opened it. Set the origin where it's placed. */
+@utility floating {
+  border-radius: 14px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-float);
+  transition:
+    opacity 130ms var(--ease-out),
+    transform 150ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@utility display-serif {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+/* Content fades out as it scrolls under a pinned header or footer. */
+@utility edge-above {
+  &::before {
+    position: absolute;
+    inset: -20px 0 auto;
+    height: 20px;
+    background: linear-gradient(transparent, var(--color-ground));
+    content: '';
+    pointer-events: none;
+  }
+}
+
+@utility edge-below {
+  &::after {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 14px;
+    background: linear-gradient(var(--color-ground), transparent);
+    content: '';
+    pointer-events: none;
+  }
+}
+
+/* Shared by the stats rows and the heading above them. */
+@utility stat-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 44px;
+  gap: 12px;
+  align-items: center;
+
+  > :nth-child(n + 3) {
+    text-align: right;
+  }
+
+  @variant sm {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 52px 84px 84px;
+    gap: 18px;
+  }
+}
