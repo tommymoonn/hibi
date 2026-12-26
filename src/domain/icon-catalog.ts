@@ -5,7 +5,7 @@ export interface CatalogIcon extends TrackerIcon {
   words: string
 }
 
-export const starterCatalog: CatalogIcon[] = starterIcons.map((icon) => ({
+const starterCatalog: CatalogIcon[] = starterIcons.map((icon) => ({
   ...icon,
   words: '',
 }))
@@ -19,23 +19,25 @@ const extraWords: Record<string, string> = {
 }
 
 let catalog: Promise<CatalogIcon[]> | undefined
+let loaded = starterCatalog
+
+/** Every icon there is so far: the starters, until the catalogue is in. */
+export const knownIcons = () => loaded
 
 /** Every Lucide icon, starters first. Loaded once, on demand. */
 export function loadCatalog() {
-  catalog ??= Promise.all([
-    import('lucide-static/icon-nodes.json'),
-    import('lucide-static/tags.json'),
-  ]).then(([{ default: nodes }, { default: tags }]) => {
-    const starters = new Set(starterIcons.map((icon) => icon.name))
-    const names = [
-      ...starters,
-      ...Object.keys(nodes).filter((name) => !starters.has(name)),
-    ]
-    return names.map((name) => ({
-      name,
-      node: nodes[name]!,
-      words: ` ${tags[name]?.join(' ').toLowerCase() ?? ''} ${extraWords[name] ?? ''}`,
-    }))
+  catalog ??= import('virtual:icon-catalog').then(({ default: text }) => {
+    const all = new Map(starterCatalog.map((icon) => [icon.name, icon]))
+    for (const line of text.split('\n')) {
+      const [name = '', words = '', d = ''] = line.split('\t')
+      all.set(name, {
+        name,
+        node: [['path', { d }]],
+        words: ` ${words} ${extraWords[name] ?? ''}`,
+      })
+    }
+    loaded = [...all.values()]
+    return loaded
   })
   // Let the next visit try again after a failed download.
   catalog.catch(() => (catalog = undefined))

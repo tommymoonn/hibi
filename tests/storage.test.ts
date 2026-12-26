@@ -49,7 +49,6 @@ it('opens what the first version saved', () => {
     true,
   ])
   expect(run?.notes.get(20812)).toBe('Cold, went anyway')
-  expect(journal?.isExample).toBe(false)
 })
 
 it('keeps every kind of change', () => {
@@ -85,7 +84,8 @@ it('keeps every kind of change', () => {
 })
 
 it.each([
-  ['damaged', FIRST_VERSION.slice(0, -40)],
+  ['cut short', FIRST_VERSION.slice(0, -40)],
+  ['missing a part', FIRST_VERSION.replace('"habits":[]', '"habit":[]')],
   [
     'from a newer version',
     FIRST_VERSION.replace('"version":1', '"version":99'),
@@ -95,9 +95,39 @@ it.each([
   expect(open()).toBeNull()
 
   // The app starts afresh, and saves as usual.
-  const fresh = new Journal({ isExample: false, trackers: [] })
+  const fresh = new Journal({ trackers: [] })
   fresh.addTracker('Everyday')
   save(fresh)
   expect(open()?.trackers[0]?.name).toBe('Everyday')
   expect([...saved.values()]).toContain(text)
+})
+
+it('keeps writing to the same habit after another tab saves', () => {
+  saved.set('hibi:journal', FIRST_VERSION)
+  const here = open()!
+  save(here)
+  const there = open()!
+  there.trackers[0]!.habits[0]!.toggle(20811)
+  there.moveHabit(there.trackers[0]!.habits[0]!, there.trackers[1]!)
+
+  // A note is open here when the other tab's journal arrives.
+  const run = here.trackers[0]!.habits[0]!
+  here.replace(there.toJSON())
+  run.setNote(20811, 'Still writing')
+  save(here)
+
+  const after = open()!.trackers[1]!.habits[0]!
+  expect(after.isDone(20811)).toBe(true)
+  expect(after.notes.get(20811)).toBe('Still writing')
+})
+
+it('keeps a retired habit and its notes, off the list', () => {
+  saved.set('hibi:journal', FIRST_VERSION)
+  const before = open()!
+  before.habits[0]!.retiredOn = 20820
+  save(before)
+
+  const after = open()!
+  expect(after.habits).toHaveLength(0)
+  expect(after.retired[0]?.notes.get(20812)).toBe('Cold, went anyway')
 })

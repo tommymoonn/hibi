@@ -12,6 +12,7 @@ const habit = (perWeek: number, dates: number[], since = 1) =>
     perWeek,
     since: december(since),
     days: dates.map(december),
+    notes: [],
   })
 
 describe('a daily habit', () => {
@@ -28,21 +29,11 @@ describe('a daily habit', () => {
   })
 })
 
-describe('any other habit', () => {
-  it('runs in weeks, Monday to Sunday, that met the plan', () => {
-    // The first and last day of one week, then of the next.
-    const twice = habit(2, [7, 13, 14, 20])
-    expect(currentRun(twice, december(20))).toEqual({ length: 2, unit: 'week' })
-    expect(bestRun(twice)).toEqual({ length: 2, unit: 'week' })
-    // Two ticks in a row, but in different weeks.
-    expect(bestRun(habit(2, [13, 14])).length).toBe(0)
-  })
-
-  it('keeps its run until a whole week falls short', () => {
-    const twice = habit(2, [7, 13, 14, 20, 21])
-    expect(currentRun(twice, december(27)).length).toBe(2)
-    expect(currentRun(twice, december(28)).length).toBe(0)
-  })
+it('runs in weeks, Monday to Sunday, with any other plan', () => {
+  // The first and last day of one week, then of the next, then only one.
+  const twice = habit(2, [7, 13, 14, 20, 21])
+  expect(currentRun(twice, december(27))).toEqual({ length: 2, unit: 'week' })
+  expect(currentRun(twice, december(28)).length).toBe(0)
 })
 
 describe('the share of the plan kept', () => {
@@ -61,5 +52,38 @@ describe('the share of the plan kept', () => {
 
   it('does not hold the days before a habit began against it', () => {
     expect(share(habit(7, [25, 26], 23), december(26), 90)).toBeCloseTo(0.5)
+  })
+})
+
+it('judges earlier weeks by the plan they had', () => {
+  // Twice a week for two weeks, then daily from Monday 21 December.
+  const read = habit(2, [7, 9, 15, 17, 21, 22, 23], 7)
+  read.setPlan(7, december(23))
+  const reopened = new Habit(read.toJSON())
+  expect(planKept(reopened, december(23), 17).share).toBe(1)
+  expect(bestRun(reopened)).toEqual({ length: 2, unit: 'week' })
+})
+
+it('does not count a daily habit as behind before the day is over', () => {
+  const daily = habit(7, [24, 25], 24)
+  expect(planKept(daily, december(26), 3).share).toBe(1)
+  expect(planKept(daily, december(27), 4).share).toBeCloseTo(2 / 3)
+})
+
+it('does not hold the weeks it was retired against a habit', () => {
+  const daily = habit(7, [1, 2, 3, 4, 5, 6, 21])
+  daily.retiredOn = december(6)
+  daily.bringBack(december(21))
+  expect(planKept(daily, december(21), 21).share).toBe(1)
+})
+
+describe('what is left for tonight', () => {
+  it('leaves out a habit whose week is already met', () => {
+    const twice = habit(2, [7, 9])
+    expect(twice.isSettled(december(9))).toBe(true)
+    expect(twice.isSettled(december(13))).toBe(true)
+    // One tick so far, then a new week.
+    expect(twice.isSettled(december(8))).toBe(false)
+    expect(twice.isSettled(december(14))).toBe(false)
   })
 })

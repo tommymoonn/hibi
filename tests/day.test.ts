@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { toDay } from '../src/domain/day'
+import { currentDay, toDay } from '../src/domain/day'
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -16,3 +16,13 @@ it.each(['Europe/London', 'America/Santiago', 'Asia/Tokyo'])(
     }
   },
 )
+
+it('stays on the day before until 4am', () => {
+  const saturday = toDay(new Date(2026, 11, 26, 12))
+  const at = (date: number, hour: number, minute = 0) =>
+    new Date(2026, 11, date, hour, minute)
+  expect(currentDay(at(26, 23, 59))).toBe(saturday)
+  expect(currentDay(at(27, 0, 20))).toBe(saturday)
+  expect(currentDay(at(27, 3, 59))).toBe(saturday)
+  expect(currentDay(at(27, 4))).toBe(saturday + 1)
+})

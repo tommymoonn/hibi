@@ -26,13 +26,22 @@ export const presetColors = Object.keys(presets) as PresetColor[]
  * A custom colour is only a hue. Lightness and strength match the presets, so
  * any choice stays readable and at home next to them.
  */
-export const colorValue = (color: TrackerColor) =>
-  typeof color === 'number'
-    ? `oklch(0.79 0.125 ${color})`
-    : presets[color].value
+const customColor = (hue: number) =>
+  `light-dark(oklch(0.56 0.15 ${hue}), oklch(0.79 0.125 ${hue}))`
+
+/** The presets are drawn for the dark. On light, each gets a deeper self. */
+export function colorValue(color: TrackerColor) {
+  if (typeof color === 'number') return customColor(color)
+  // A newer version may know more colours.
+  const { value } = presets[color] ?? presets.silver
+  return `light-dark(oklch(from ${value} 0.56 calc(c * 1.3) h), ${value})`
+}
+
+/** Every custom colour in order, for a slider's track. */
+export const hueTrack = `linear-gradient(90deg in oklch longer hue, ${customColor(0)}, ${customColor(359.9)})`
 
 export const colorHue = (color: TrackerColor) =>
-  typeof color === 'number' ? color : presets[color].hue
+  typeof color === 'number' ? color : (presets[color] ?? presets.silver).hue
 
 /** The order new trackers are coloured in, so that neighbours stay distinct. */
 const rotation: PresetColor[] = [

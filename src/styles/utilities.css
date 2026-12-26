@@ -1,28 +1,51 @@
-/* Buttons press in. Nothing grows on hover. */
+/*
+ * Presses answer with colour. Scaling a label redraws its letters, which looks
+ * like a shiver.
+ */
 @utility pressable {
   transition:
-    transform 160ms var(--ease-out),
     background-color 140ms ease,
     color 140ms ease,
     opacity 140ms ease;
 
   &:active {
-    transform: scale(var(--press, 0.97));
+    transition-duration: 0ms;
   }
 }
 
-/* A panel growing out of what opened it. Set the origin where it's placed. */
+/*
+ * A panel over the page, opening out of what it belongs to. Only its surface
+ * grows: scaled, each line of text hops into place alone.
+ */
 @utility floating {
+  isolation: isolate;
   border-radius: 14px;
-  background: var(--color-raised);
-  box-shadow: var(--shadow-float);
-  transition:
-    opacity 130ms var(--ease-out),
-    transform 150ms var(--ease-out);
+  transition: opacity 130ms var(--ease-out);
 
   @starting-style {
     opacity: 0;
-    transform: scale(0.97);
+  }
+
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--color-raised);
+    box-shadow: var(--shadow-float);
+    content: '';
+    transform-origin: var(--origin, top);
+    transition: transform 200ms var(--ease-out);
+
+    @starting-style {
+      transform: scale(0.92);
+    }
+  }
+
+  /* Shortcuts are used too often to wait for. */
+  [data-input='keys'] &,
+  [data-input='keys'] &::before {
+    transition: none;
   }
 }
 
@@ -54,19 +77,52 @@
   }
 }
 
-/* Shared by the stats rows and the heading above them. */
-@utility stat-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px 44px;
-  gap: 12px;
-  align-items: center;
-
-  > :nth-child(n + 3) {
-    text-align: right;
+/* An icon has no letters to redraw, so it can press in. */
+@utility press-icon {
+  & > svg {
+    transition: scale 160ms var(--ease-out);
   }
 
-  @variant sm {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 52px 84px 84px;
-    gap: 18px;
+  &:active > svg {
+    scale: 0.88;
+    transition: scale 100ms ease;
+  }
+}
+
+/* As big a target as a finger needs, without looking it. */
+@utility finger-room {
+  position: relative;
+
+  @variant touch {
+    &::after {
+      position: absolute;
+      inset: -7px 0;
+      content: '';
+    }
+  }
+}
+
+/*
+ * Windows draws still text with coloured edges and moving text without. Any
+ * animation, however small, makes the words around it switch and switch back,
+ * which looks like a flicker. On a layer of its own, text keeps to one way.
+ */
+@utility steady-text {
+  will-change: opacity;
+}
+
+/* The list of habits and the table beside it share these, to stay in line. */
+@utility habit-group {
+  margin-top: 8px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 8px;
+
+  @variant max-lg {
+    margin-inline: 12px;
+
+    > button {
+      margin-inline: -12px;
+      width: calc(100% + 24px);
+    }
   }
 }

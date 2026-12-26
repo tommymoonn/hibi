@@ -1,10 +1,9 @@
 @layer base {
   :root {
-    /* In steps: vw changes for a moment as scrolling locks, and moves the page. */
+    /* In steps, so that nothing drifts as a window is resized. */
     --page-padding: 16px;
-    --page-top: clamp(18px, 4.6vh, 40px);
 
-    color-scheme: dark;
+    color-scheme: light dark;
 
     @variant sm {
       --page-padding: 40px;
@@ -15,44 +14,28 @@
     }
   }
 
-  /*
-   * The page is the only thing that scrolls, so its scrollbar sits at the edge
-   * of the window. The gutter is always reserved: nothing moves sideways when a
-   * view gets long enough to scroll, or when a dialog locks scrolling.
-   */
-  html {
-    overflow-y: auto;
-    overscroll-behavior-y: none;
-    scrollbar-gutter: stable;
-    background: var(--color-ground);
-    transition: background-color 180ms ease;
+  [data-theme='light'] {
+    color-scheme: light;
   }
 
-  /* A backdrop never covers the gutter, so the gutter dims by itself. */
-  html:has(dialog[open]) {
-    overflow: hidden;
-    background: color-mix(
-      in srgb,
-      var(--color-ground) 45%,
-      var(--color-backdrop)
-    );
-  }
-
-  /*
-   * Keeps what scrolls into view clear of the pinned header and footer. Scroll
-   * padding on the page would do this for the pinned controls too, and move the
-   * page whenever one of them took focus.
-   */
-  main :is(button, section, [data-glide]) {
-    scroll-margin-block: calc(var(--page-top) + 150px) 150px;
+  [data-theme='dark'] {
+    color-scheme: dark;
   }
 
   body {
-    min-height: 100dvh;
     background: var(--color-ground);
     color: var(--color-ink);
     font: 400 15px/1.45 var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * Keeps what scrolls into view clear of the pinned header and footer. Scroll
+   * padding on the scroller would do this for the pinned controls too, and
+   * scroll the list whenever one of them took focus.
+   */
+  main :is(button, form, [data-glide]) {
+    scroll-margin-block: 120px 80px;
   }
 
   button {
@@ -62,14 +45,13 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  button:disabled {
-    cursor: default;
-    opacity: 0.28;
-  }
-
   ::placeholder {
     color: var(--color-muted);
     opacity: 1;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-ink) 18%, transparent);
   }
 
   /* Focus rings belong to the keyboard. Text fields show focus their own way. */
@@ -79,7 +61,7 @@
   }
 
   [data-input='mouse'] :focus-visible,
-  dialog:focus-visible,
+  [tabindex='-1']:focus-visible,
   textarea:focus-visible,
   input:not([type='range']):focus-visible {
     outline: none;
@@ -98,7 +80,7 @@
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: #5a5d67;
+    background-color: var(--color-outline);
   }
 
   @supports not selector(::-webkit-scrollbar) {
@@ -108,18 +90,89 @@
     }
   }
 
-  /* Set while a whole view is swapped, when nothing should animate: motion.ts. */
-  [data-still] *,
-  [data-still] *::before,
-  [data-still] *::after {
-    transition: none !important;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       transition-property: opacity, color, background-color !important;
     }
+  }
+}
+
+/* Carried: a copy in the hand, while the page only makes room for it. */
+.held {
+  z-index: 50;
+  border-radius: 10px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-float);
+}
+
+/* A tracker's card reaches past its column, as its rows do. */
+section.held {
+  isolation: isolate;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 -12px;
+    border-radius: inherit;
+    background: var(--color-raised);
+    box-shadow: var(--shadow-float);
+    content: '';
+  }
+}
+
+[data-holding] {
+  cursor: grabbing;
+  user-select: none;
+
+  & #app {
+    pointer-events: none;
+  }
+}
+
+/* High contrast mode paints over colours, and these carry meaning. */
+@media (forced-colors: active) {
+  .segmented > [aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-radius: 8px;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  [role='option'][aria-selected='true'],
+  [aria-label='Colour'] [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  [aria-label='Colour'] span {
+    forced-color-adjust: none;
+  }
+
+  dialog,
+  [role='dialog'],
+  [role='listbox'],
+  [popover] {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-muted: var(--color-ink);
+    --color-line: var(--color-outline);
+    --color-edge: var(--color-outline);
+  }
+}
+
+/* So little height is left when zoomed in that pinned bars would fill it. */
+@media (height < 26rem) {
+  .edge-above,
+  .edge-below {
+    position: static;
   }
 }

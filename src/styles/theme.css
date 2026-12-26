@@ -1,21 +1,30 @@
+/*
+ * Every colour has a light and a dark side. The browser picks one from
+ * `color-scheme`, which follows the system until the user chooses.
+ */
 @theme {
   --color-*: initial;
-  --color-ground: #17181b;
-  --color-backdrop: #08090a;
-  --color-surface: #222327;
-  --color-cell: #292a2f;
-  --color-raised: #2b2d32;
-  --color-hover: #34363c;
-  --color-active: #3d4048;
-  --color-line: #2f3136;
-  --color-edge: #3f4148;
-  --color-muted: #9a9da8;
-  --color-ink: #eeeff2;
-  --color-danger: #ff956b;
+  --color-ground: light-dark(#f7f7f9, #17181b);
+  /* A hair from solid, or text on it is drawn another way: see steady-text. */
+  --color-pinned: color-mix(in srgb, var(--color-ground) 99.6%, transparent);
+  --color-surface: light-dark(#ffffff, #222327);
+  --color-raised: light-dark(#ffffff, #2b2d32);
+  --color-cell: light-dark(#ebecf0, #292a2f);
+  --color-hover: light-dark(#e4e5ea, #34363c);
+  --color-active: light-dark(#eceef2, #3d4048);
+  --color-thumb: light-dark(#ffffff, #3d4048);
+  --color-line: light-dark(#e1e2e8, #2f3136);
+  --color-rim: light-dark(#e1e2e8, transparent);
+  --color-edge: light-dark(#c9ccd5, #3f4148);
+  --color-outline: light-dark(#858893, #6a6d77);
+  --color-muted: light-dark(#5e616c, #9a9da8);
+  --color-ink: light-dark(#1b1c20, #eeeff2);
+  --color-danger: light-dark(#b9410f, #ff956b);
+  --color-delete: light-dark(#c4292e, #cf363b);
+  --color-backdrop: light-dark(rgb(28 29 34 / 0.36), rgb(8 9 10 / 0.55));
 
   --font-sans:
-    'Instrument Sans Variable', 'Instrument Sans Fallback', system-ui,
-    sans-serif;
+    'Instrument Sans', 'Instrument Sans Fallback', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
 
   --breakpoint-*: initial;
@@ -26,7 +35,10 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --shadow-float: 0 0 0 1px #3a3c43, 0 18px 44px -14px rgb(0 0 0 / 0.65);
+  --shadow-float:
+    0 0 0 1px light-dark(rgb(20 22 30 / 0.09), #3a3c43),
+    0 18px 44px -14px light-dark(rgb(20 22 30 / 0.3), rgb(0 0 0 / 0.65));
+  --shadow-thumb: 0 1px 2px light-dark(rgb(20 22 30 / 0.14), transparent);
 }
 
 /* --tint is the colour of the tracker an element belongs to. */
