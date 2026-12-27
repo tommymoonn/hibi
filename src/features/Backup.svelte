@@ -67,7 +67,7 @@
     <div class="px-3 pt-1.5 pb-3">
       <h2 class="display-serif text-[24px] leading-9">Backup</h2>
       <p class="text-muted">
-        Your habits are saved in this browser. Keep a copy to be safe.
+        Everything is saved in this browser. Keep a copy to be safe.
       </p>
       <p class="mt-2">{lastInWords}</p>
     </div>

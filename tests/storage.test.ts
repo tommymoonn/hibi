@@ -87,6 +87,13 @@ it.each([
   ['cut short', FIRST_VERSION.slice(0, -40)],
   ['missing a part', FIRST_VERSION.replace('"habits":[]', '"habit":[]')],
   [
+    'missing the numbers of a measure',
+    FIRST_VERSION.replace(
+      '"trackers":',
+      '"measures":[{"id":"a","name":"Weight","unit":"kg","goal":[78]}],"trackers":',
+    ),
+  ],
+  [
     'from a newer version',
     FIRST_VERSION.replace('"version":1', '"version":99'),
   ],
@@ -130,4 +137,24 @@ it('keeps a retired habit and its notes, off the list', () => {
   const after = open()!
   expect(after.habits).toHaveLength(0)
   expect(after.retired[0]?.notes.get(20812)).toBe('Cold, went anyway')
+})
+
+it('keeps measures, their goals and their numbers', () => {
+  saved.set('hibi:journal', FIRST_VERSION)
+  const before = open()!
+  const weight = before.addMeasure('Weight', 'kg')
+  weight.goal = [78]
+  weight.enter(20810, 75.8)
+  weight.enter(20811, 760)
+  weight.enter(20811, null)
+  weight.enter(20812, 76.2)
+  save(before)
+
+  const after = open()!.measures[0]!
+  expect([after.name, after.unit, after.goal]).toEqual(['Weight', 'kg', [78]])
+  expect([20810, 20811, 20812].map((day) => after.on(day))).toEqual([
+    75.8,
+    null,
+    76.2,
+  ])
 })

@@ -7,8 +7,8 @@ import { screen } from '../../state/screen.svelte'
 import { toast } from '../../state/toast.svelte'
 import { glide } from '../../motion'
 
-/** What the open field will add: a habit to this tracker, or a new tracker. */
-type Adding = Tracker | 'tracker' | null
+/** What the open field will add: a habit to this tracker, or something new. */
+type Adding = Tracker | 'tracker' | 'measure' | null
 
 interface Tick {
   habit: Habit
@@ -30,6 +30,7 @@ class List {
   /** What's in the open field. It follows the field to another tracker. */
   name = $state('')
   perWeek = $state(DAILY)
+  unit = $state('')
 
   /** What was just added or moved, for those who can't see it. */
   news = $state('')
@@ -132,6 +133,10 @@ class List {
     this.#open('tracker')
   }
 
+  addMeasure() {
+    this.#open('measure')
+  }
+
   #open(adding: Adding) {
     if (adding === this.adding) return
     this.leave()
@@ -144,11 +149,12 @@ class List {
   #reset() {
     this.name = ''
     this.perWeek = DAILY
+    this.unit = ''
   }
 
   /** Takes the open field, and what's in it, to the next tracker. */
   moveField(step: 1 | -1) {
-    if (!this.adding || this.adding === 'tracker') return
+    if (!this.adding || typeof this.adding === 'string') return
     this.adding = journal.trackerBeside(this.adding, step)
     flushSync()
     show('[data-adding]')
@@ -168,6 +174,13 @@ class List {
         },
         () => show('[data-adding]'),
       )
+    } else if (adding === 'measure') {
+      this.leave()
+      // On to its first number.
+      const fields = document.querySelectorAll<HTMLElement>(
+        '[data-measure] input',
+      )
+      fields[fields.length - 1]?.focus({ preventScroll: true })
     } else if (adding) {
       glide(
         () => {
@@ -203,7 +216,9 @@ class List {
     }
     glide(() => {
       if (name && adding === 'tracker' && !isTaken) journal.addTracker(name)
-      else if (name && adding !== 'tracker') this.#add(name, adding)
+      else if (name && adding === 'measure') {
+        journal.addMeasure(name, this.unit)
+      } else if (name && typeof adding !== 'string') this.#add(name, adding)
       this.adding = null
       this.#reset()
     })

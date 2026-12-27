@@ -11,6 +11,7 @@
   import Grip from './list/Grip.svelte'
   import { reorder } from './list/reorder.svelte'
   import Slot from './list/Slot.svelte'
+  import NavRow from './NavRow.svelte'
   import TrackerMark from './tracker/TrackerMark.svelte'
 
   interface Props {
@@ -19,21 +20,18 @@
     figure: Snippet<[Habit]>
     /** A second line, on a phone. */
     detail?: Snippet<[Habit]>
-    /** Null for all of them. */
-    chosen: Habit | null
+    /** A habit, null for all of them, or something else that's listed below. */
+    chosen: unknown
     onselect: (habit: Habit | null) => void
+    /** What else there is to choose. */
+    children?: Snippet
   }
 
-  let { icon, figure, detail, chosen, onselect }: Props = $props()
+  let { icon, figure, detail, chosen, onselect, children }: Props = $props()
 
   /** The page header's height with its fade, and the shortcuts' at the foot. */
   const HEADER = 106
   const FOOT = 76
-
-  const row =
-    'flex min-h-9 w-full items-center gap-[11px] rounded-[9px] px-3 pressable'
-  const look = (isChosen: boolean) =>
-    isChosen ? 'bg-surface text-ink' : 'text-muted hover:text-ink'
 
   /** One too tall for the window scrolls until its end shows, and holds there. */
   function pin(element: HTMLElement) {
@@ -50,30 +48,25 @@
 </script>
 
 <nav class="-mx-3 lg:sticky" aria-label="Habits" {@attach pin}>
-  <button
-    type="button"
-    class={[row, look(!chosen), 'font-medium max-lg:hidden']}
-    aria-current={!chosen || undefined}
-    data-chosen={!chosen || undefined}
+  <NavRow
+    class="font-medium max-lg:hidden"
+    isChosen={chosen === null}
     onclick={() => onselect(null)}
   >
     <span class="grid size-5 flex-none place-items-center">
       <Icon node={icon} />
     </span>
     All habits
-  </button>
+  </NavRow>
 
   {#snippet item(habit: Habit, tracker: Tracker | undefined)}
-    {const isChosen = $derived(chosen === habit)}
-    <button
-      type="button"
-      class={[row, look(isChosen), 'relative max-lg:py-2 max-lg:text-ink']}
+    <NavRow
+      class="relative max-lg:py-2 max-lg:text-ink"
+      isChosen={chosen === habit}
       data-glide={habit.id}
       data-habit
       hidden={reorder.habit?.item === habit}
       {@attach !habit.isRetired && reorder.liftHabit(habit)}
-      aria-current={isChosen || undefined}
-      data-chosen={isChosen || undefined}
       onclick={() => onselect(habit)}
     >
       {#if !habit.isRetired}<Grip top={12} />{/if}
@@ -90,7 +83,7 @@
       </span>
       <span class="flex-none tabular-nums">{@render figure(habit)}</span>
       <span class="text-muted lg:hidden"><Icon node={ChevronRight} /></span>
-    </button>
+    </NavRow>
   {/snippet}
 
   {#each journal.trackers.filter((t) => t.habits.length) as tracker (tracker)}
@@ -114,4 +107,5 @@
       {/each}
     </div>
   {/if}
+  {@render children?.()}
 </nav>

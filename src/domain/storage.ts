@@ -1,4 +1,9 @@
-import type { HabitData, JournalData, TrackerData } from './journal.svelte'
+import type {
+  HabitData,
+  JournalData,
+  MeasureData,
+  TrackerData,
+} from './journal.svelte'
 
 export const KEY = 'hibi:journal'
 const VERSION = 1
@@ -21,12 +26,21 @@ const isTracker = (tracker: Partial<TrackerData> | null) =>
   Array.isArray(tracker.habits) &&
   tracker.habits.every(isHabit)
 
+const isMeasure = (measure: Partial<MeasureData> | null) =>
+  typeof measure?.id === 'string' &&
+  typeof measure.name === 'string' &&
+  typeof measure.unit === 'string' &&
+  Array.isArray(measure.goal) &&
+  Array.isArray(measure.entries)
+
 /** Null when there is nothing there, or nothing this version can read. */
 export function parseJournal(text: string | null): JournalData | null {
   if (!text) return null
   try {
     const stored = JSON.parse(text) as Stored
-    return stored.version === VERSION && stored.trackers.every(isTracker)
+    return stored.version === VERSION &&
+      stored.trackers.every(isTracker) &&
+      (stored.measures ?? []).every(isMeasure)
       ? stored
       : null
   } catch {

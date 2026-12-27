@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte'
 import type { Day } from '../domain/day'
-import type { Habit, Tracker } from '../domain/journal.svelte'
+import type { Habit, Measure, Tracker } from '../domain/journal.svelte'
 import { glide, withoutMotion } from '../motion'
 import { clock } from './clock.svelte'
 import { Writing } from './writing.svelte'
@@ -8,7 +8,9 @@ import { Writing } from './writing.svelte'
 export type Tab = 'list' | 'stats' | 'notes'
 
 export type DialogRequest =
-  { kind: 'habit'; habit: Habit } | { kind: 'tracker'; tracker: Tracker }
+  | { kind: 'habit'; habit: Habit }
+  | { kind: 'tracker'; tracker: Tracker }
+  | { kind: 'measure'; measure: Measure }
 
 /** Where the user is: which view, which day, and what is open on top. */
 class Screen {

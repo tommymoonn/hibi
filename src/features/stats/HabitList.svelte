@@ -9,6 +9,7 @@
   } from '../../domain/progress'
   import { clock } from '../../state/clock.svelte'
   import HabitNav from '../HabitNav.svelte'
+  import MeasureList from './MeasureList.svelte'
   import { period } from './period.svelte'
   import { stats } from './stats.svelte'
 </script>
@@ -16,7 +17,7 @@
 <p class="text-right text-[13px] text-muted lg:hidden">Plan kept</p>
 <HabitNav
   icon={LayoutList}
-  chosen={stats.habit}
+  chosen={stats.current}
   onselect={(habit) => stats.show(habit)}
 >
   {#snippet figure(habit)}
@@ -37,4 +38,5 @@
       Best {runLength(best)}
     {/if}
   {/snippet}
+  <MeasureList />
 </HabitNav>

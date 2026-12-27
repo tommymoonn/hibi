@@ -4,7 +4,7 @@
 
   interface Props {
     /** What kind of thing goes, as in “Delete habit”. */
-    kind: 'habit' | 'tracker' | 'note'
+    kind: 'habit' | 'tracker' | 'measure' | 'note'
     /** Its name, if it has one, which `text` carries on from. */
     name?: string
     text: string

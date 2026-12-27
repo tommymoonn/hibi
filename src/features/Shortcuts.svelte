@@ -20,6 +20,7 @@
       [['e'], 'settings'],
       [['a'], 'add habit'],
       [['t'], 'add tracker'],
+      [['m'], 'measures'],
       [['left', 'right'], 'day'],
       [['1', '2', '3'], 'view'],
     ],
@@ -66,7 +67,7 @@
     if (input.mode === 'mouse' || !list.adding) {
       return journal.habits.length ? 'list' : 'empty'
     }
-    return list.adding === 'tracker' ? 'tracker' : 'habit'
+    return typeof list.adding === 'string' ? 'tracker' : 'habit'
   })
 </script>
 

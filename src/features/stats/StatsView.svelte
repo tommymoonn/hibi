@@ -11,9 +11,15 @@
   import { shortcuts } from '../../state/shortcuts.svelte'
   import { list } from '../list/list.svelte'
   import AllHabits from './AllHabits.svelte'
+  import AllMeasures from './AllMeasures.svelte'
   import HabitList from './HabitList.svelte'
   import HabitPage from './HabitPage.svelte'
+  import MeasurePage from './MeasurePage.svelte'
   import { stats } from './stats.svelte'
+
+  const isEmpty = $derived(
+    !journal.everyHabit.length && !journal.measures.length,
+  )
 
   const focusChosen = () =>
     document
@@ -22,7 +28,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || isTyping(event)) return
-    if (screen.dialog || screen.note || !journal.everyHabit.length) return
+    if (screen.dialog || screen.note || isEmpty) return
     const key = keyName(event)
     const { habit } = stats
     const isArrow = key === 'up' || key === 'down'
@@ -50,13 +56,19 @@
 <svelte:window {onkeydown} />
 
 <main class="pb-10 lg:pt-3.5">
-  {#if journal.everyHabit.length}
+  {#if !isEmpty}
     <div class="grid gap-x-14 lg:grid-cols-[280px_minmax(0,1fr)]">
-      <div class={['min-w-0', stats.habit && 'max-lg:hidden']}>
+      <div
+        class={['min-w-0', (stats.habit || stats.measure) && 'max-lg:hidden']}
+      >
         <HabitList />
       </div>
       {#if stats.habit}
         <HabitPage habit={stats.habit} />
+      {:else if stats.measure}
+        <MeasurePage measure={stats.measure} />
+      {:else if stats.current === 'measures'}
+        <AllMeasures />
       {:else}
         <AllHabits />
       {/if}

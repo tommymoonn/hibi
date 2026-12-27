@@ -27,8 +27,19 @@ export interface TrackerData {
   habits: HabitData[]
 }
 
+export interface MeasureData {
+  id: string
+  name: string
+  unit: string
+  /** One number to reach, or two to stay between. A null isn't filled in yet. */
+  goal: (number | null)[]
+  entries: [Day, number][]
+}
+
 export interface JournalData {
   trackers: TrackerData[]
+  /** Missing from journals saved before measures. */
+  measures?: MeasureData[]
 }
 
 /** Puts back what an action removed. */
@@ -218,14 +229,73 @@ export class Tracker {
   }
 }
 
+/** Something counted or weighed: at most one number a day. */
+export class Measure {
+  readonly id: string
+  name = $state('')
+  unit = $state('')
+  goal: readonly (number | null)[] = $state.raw([])
+  /** The goal once it's filled in, lowest first. */
+  target = $derived.by(() => {
+    const numbers = this.goal.filter((n) => n !== null)
+    return numbers.length === this.goal.length
+      ? numbers.sort((a, b) => a - b)
+      : []
+  })
+
+  #entries: ReadonlyMap<Day, number> = $state.raw(new Map())
+
+  constructor(data: MeasureData) {
+    this.id = data.id
+    this.load(data)
+  }
+
+  load(data: MeasureData) {
+    this.name = data.name
+    this.unit = data.unit
+    this.goal = data.goal
+    this.#entries = new Map(data.entries)
+  }
+
+  get entries() {
+    return this.#entries
+  }
+
+  on(day: Day) {
+    return this.#entries.get(day) ?? null
+  }
+
+  /** Null takes the day's number away. */
+  enter(day: Day, amount: number | null) {
+    const entries = new Map(this.#entries)
+    if (amount === null) entries.delete(day)
+    else entries.set(day, amount)
+    this.#entries = entries
+  }
+
+  toJSON(): MeasureData {
+    return {
+      id: this.id,
+      name: this.name,
+      unit: this.unit,
+      goal: [...this.goal],
+      entries: [...this.#entries],
+    }
+  }
+}
+
 const isAllSettled = (habits: Habit[], day: Day) =>
   habits.length > 0 && habits.every((habit) => habit.isSettled(day))
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-/** Everything the user keeps: trackers hold habits, a habit is done or it isn't. */
+/**
+ * Everything the user keeps: trackers hold habits, a habit is done or it isn't.
+ * Measures are numbers, and never count towards a day being done.
+ */
 export class Journal {
   trackers: Tracker[] = $state([])
+  measures: Measure[] = $state([])
   /** The ones on the list. */
   habits = $derived(this.trackers.flatMap((tracker) => tracker.habits))
   retired = $derived(
@@ -251,6 +321,11 @@ export class Journal {
       tracker.load(data.trackers[i]!, everyHabit),
     )
     this.trackers = trackers
+    this.measures = reload(
+      this.measures,
+      data.measures ?? [],
+      (measure) => new Measure(measure),
+    )
   }
 
   isDone(day: Day) {
@@ -283,10 +358,29 @@ export class Journal {
     return tracker
   }
 
+  addMeasure(name: string, unit: string) {
+    const measure = new Measure({
+      id: newId(),
+      name: name.trim(),
+      unit: unit.trim(),
+      goal: [],
+      entries: [],
+    })
+    this.measures.push(measure)
+    return measure
+  }
+
   /** Places are counted without what is moving. */
   moveTracker(tracker: Tracker, place: number) {
     this.trackers.splice(this.trackers.indexOf(tracker), 1)
     this.trackers.splice(place, 0, tracker)
+  }
+
+  moveMeasure(measure: Measure, place: number) {
+    const from = this.measures.indexOf(measure)
+    if (from === -1 || from === place) return
+    this.measures.splice(from, 1)
+    this.measures.splice(place, 0, measure)
   }
 
   moveHabit(habit: Habit, to: Tracker, place?: number) {
@@ -296,12 +390,18 @@ export class Journal {
     to.insert(habit, place)
   }
 
-  // Both undo into the journal as it is by then: another tab may have changed it.
+  // All undo into the journal as it is by then: another tab may have changed it.
 
   removeTracker(tracker: Tracker): Undo {
     const index = this.trackers.indexOf(tracker)
     this.trackers.splice(index, 1)
     return () => putBack(this.trackers, index, tracker)
+  }
+
+  removeMeasure(measure: Measure): Undo {
+    const index = this.measures.indexOf(measure)
+    this.measures.splice(index, 1)
+    return () => putBack(this.measures, index, measure)
   }
 
   removeHabit(habit: Habit): Undo {
@@ -319,6 +419,7 @@ export class Journal {
   toJSON(): JournalData {
     return {
       trackers: this.trackers.map((tracker) => tracker.toJSON()),
+      measures: this.measures.map((measure) => measure.toJSON()),
     }
   }
 }

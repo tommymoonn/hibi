@@ -10,6 +10,7 @@
   import { shortcuts } from '../../state/shortcuts.svelte'
   import AddTracker from './AddTracker.svelte'
   import { list } from './list.svelte'
+  import Measures from './Measures.svelte'
   import { reorder } from './reorder.svelte'
   import Slot from './Slot.svelte'
   import TrackerSection from './TrackerSection.svelte'
@@ -38,6 +39,11 @@
   const actions: Record<string, () => void> = {
     a: () => list.addHabit(),
     t: () => list.addTracker(),
+    m: () => {
+      const first = document.querySelector<HTMLElement>('[data-measure] input')
+      if (first) first.focus()
+      else list.addMeasure()
+    },
     n: openNote,
     e: () => {
       if (list.cursor) {
@@ -114,5 +120,6 @@
     {/each}
     {#if list.adding === 'tracker'}<AddTracker />{/if}
   </div>
+  <Measures {columns} />
   <p class="sr-only" role="status">{list.news}</p>
 </main>

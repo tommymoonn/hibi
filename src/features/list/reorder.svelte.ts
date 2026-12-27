@@ -1,5 +1,5 @@
 import { flushSync } from 'svelte'
-import type { Habit, Tracker } from '../../domain/journal.svelte'
+import type { Habit, Measure, Tracker } from '../../domain/journal.svelte'
 import { type Box, glide } from '../../motion'
 import { journal } from '../../state/journal.svelte'
 import { liftable, restingBox } from './lift'
@@ -54,6 +54,12 @@ function nearest<T>(items: T[], distance: (item: T) => number) {
   return distances.indexOf(Math.min(...distances))
 }
 
+function gridPlace(selector: string, box: Box) {
+  return nearest(boxes(document, `:is(${selector}, [data-slot])`), (cell) =>
+    Math.hypot(cell.left - box.left, cell.top - box.top),
+  )
+}
+
 /** The items as they're shown: `null` is the slot, just before `next`. */
 function withSlot<T>(items: T[], { item, index }: Held<T>): (T | null)[] {
   const next = items.filter((other) => other !== item)[index]
@@ -65,6 +71,11 @@ function withSlot<T>(items: T[], { item, index }: Held<T>): (T | null)[] {
 class Reorder {
   habit: HeldHabit | null = $state.raw(null)
   tracker: Held<Tracker> | null = $state.raw(null)
+  measure: Held<Measure> | null = $state.raw(null)
+
+  measures = $derived(
+    this.measure ? withSlot(journal.measures, this.measure) : journal.measures,
+  )
 
   trackers = $derived(
     this.tracker
@@ -77,6 +88,14 @@ class Reorder {
       ? withSlot(tracker.habits, this.habit)
       : tracker.habits
   }
+
+  measurePreview = $derived.by(() => {
+    const held = this.measure
+    if (!held) return journal.measures
+    return this.measures
+      .filter((item) => item !== held.item)
+      .map((item) => item ?? held.item)
+  })
 
   /** The habits as they'd be if it were dropped now. */
   previewOf(tracker: Tracker) {
@@ -138,6 +157,32 @@ class Reorder {
       'h2',
     )
 
+  liftMeasure = (measure: Measure, handle?: string) =>
+    liftable(
+      {
+        onlift: ({ height }) => {
+          const from = journal.measures.indexOf(measure)
+          flushSync(() => {
+            this.measure = { item: measure, from, index: from, height }
+          })
+        },
+        onmove: (box) => {
+          const held = this.measure
+          if (!held) return
+          const index = gridPlace('[data-measure]', box)
+          if (index !== held.index)
+            glide(() => (this.measure = { ...held, index }))
+        },
+        onland: () => {
+          flushSync(() => {
+            if (this.measure) journal.moveMeasure(measure, this.measure.index)
+            this.measure = null
+          })
+        },
+      },
+      handle,
+    )
+
   #placeHabit(box: Box) {
     const { habit } = this
     if (!habit) return
@@ -177,9 +222,7 @@ class Reorder {
             size: tracker.height + TRACKER_GAP,
             from: tracker.from,
           })
-        : nearest(boxes(document, ':is([data-tracker], [data-slot])'), (cell) =>
-            Math.hypot(cell.left - box.left, cell.top - box.top),
-          )
+        : gridPlace('[data-tracker]', box)
     if (index === tracker.index) return
     glide(() => (this.tracker = { ...tracker, index }))
   }
