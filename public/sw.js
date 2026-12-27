@@ -3,7 +3,8 @@
  * straight away, and a newer version is fetched behind it for the next visit.
  */
 const CACHE = 'hibi'
-const SHELL = '/'
+// The folder this file is in, as Hibi may not be at the root of its address.
+const SHELL = new URL('.', location.href).pathname
 
 /** Saves a page with everything it needs, then drops what it doesn't. */
 async function saveApp() {
@@ -28,11 +29,11 @@ async function saveApp() {
 /** Follows links from the page to its files, and from those to theirs. */
 async function linkedFrom(html) {
   const pattern = /(?:assets|\.)\/[\w.-]+\.(?:js|css|woff2)/g
-  const found = new Set(['/favicon.svg', '/manifest.webmanifest'])
+  const found = new Set([`${SHELL}favicon.svg`, `${SHELL}manifest.webmanifest`])
   const queue = [html]
   while (queue.length) {
     for (const match of queue.pop().match(pattern) ?? []) {
-      const file = `/assets/${match.split('/').pop()}`
+      const file = `${SHELL}assets/${match.split('/').pop()}`
       if (found.has(file)) continue
       found.add(file)
       if (/\.(js|css)$/.test(file)) queue.push(await (await fetch(file)).text())

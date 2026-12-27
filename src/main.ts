@@ -13,7 +13,7 @@ addEventListener('load', () => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // After the first visit has everything it asked for.
   addEventListener('load', async () => {
-    await navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+    await navigator.serviceWorker.register('sw.js').catch(() => undefined)
     // Asks the browser not to clear the habits when it's short of space.
     await navigator.storage?.persist?.()
   })

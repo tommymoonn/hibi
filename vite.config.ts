@@ -6,6 +6,8 @@ import { iconCatalog } from './vite/icon-catalog.ts'
 const PORT = 47318
 
 export default defineConfig({
+  // Relative, so that it works in a folder such as GitHub Pages' /hibi/.
+  base: './',
   plugins: [svelte(), tailwindcss(), iconCatalog()],
   // The browser keeps habits by address, so the port never moves to a free one.
   server: { port: PORT, strictPort: true },
