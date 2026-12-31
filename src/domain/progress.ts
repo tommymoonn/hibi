@@ -22,7 +22,7 @@ export const runSpan = ({ length, unit }: Run) =>
   unit === 'day' ? length : length * 7
 
 const unitOn = (habit: Habit, day: Day): Run['unit'] =>
-  habit.planOn(day) === 7 ? 'day' : 'week'
+  habit.planOn(day).perWeek === 7 ? 'day' : 'week'
 
 /**
  * What runs are made of. A daily plan runs in days; any other runs in weeks that
@@ -42,7 +42,7 @@ function milestones(habit: Habit): Record<Run['unit'], ReadonlySet<number>> {
   }
   const weeks = new Set<number>()
   for (const [week, count] of ticks) {
-    if (count >= habit.planOn(weekStart(week))) weeks.add(week)
+    if (count >= habit.planOn(weekStart(week)).perWeek) weeks.add(week)
   }
   return { day: days, week: weeks }
 }
@@ -117,7 +117,7 @@ export function planKept(habit: Habit, today: Day, period: number) {
   let days = 0
   const first = Math.max(firstDay(habit, today), today - period + 1)
   for (let day = first; day <= today; day++) {
-    const perWeek = habit.planOn(day)
+    const { perWeek } = habit.planOn(day)
     if (day < today || perWeek < 7 || habit.isDone(day)) days += perWeek
   }
   const plan = days / 7
@@ -135,17 +135,21 @@ export function weeklyTicks(habit: Habit, today: Day, weeks: number) {
     const monday = weekStart(first + i)
     let done = 0
     for (let d = monday; d < monday + 7; d++) if (habit.isDone(d)) done++
-    return { monday, done, planned: habit.planOn(monday) }
+    return { monday, done, planned: habit.planOn(monday).perWeek }
   })
 }
 
-/** How many of each weekday were ticked, from Monday. */
+/**
+ * How many of each weekday were ticked, in the order weeks run. A day off only
+ * counts if it was ticked.
+ */
 export function weekdayShares(habit: Habit, today: Day, period: number) {
   const weekdays = Array.from({ length: 7 }, () => ({ done: 0, all: 0 }))
   const first = Math.max(firstDay(habit, today), today - period + 1)
   for (let day = first; day <= today; day++) {
     // It was retired.
-    if (!habit.planOn(day)) continue
+    if (!habit.planOn(day).perWeek) continue
+    if (habit.isDayOff(day) && !habit.isDone(day)) continue
     const weekday = weekdays[day - weekStart(weekOf(day))]!
     weekday.all++
     if (habit.isDone(day)) weekday.done++

@@ -1,6 +1,7 @@
 <!-- Measures, under the habits and listed the same way. -->
 <script lang="ts">
   import { ChevronRight, LayoutList, Ruler } from 'lucide'
+  import { shortDate } from '../../domain/day'
   import {
     goalInWords,
     inFigures,
@@ -17,7 +18,7 @@
   import { stats } from './stats.svelte'
 </script>
 
-{#if journal.measures.length}
+{#if journal.everyMeasure.length}
   <div class="mt-9" data-glide="measure-list">
     <NavRow
       class="font-medium max-lg:hidden"
@@ -70,5 +71,33 @@
         {/if}
       {/each}
     </div>
+    {#if journal.retiredMeasures.length}
+      <div class="habit-group" data-glide="retired-measures">
+        <p class="flex h-8 items-center text-[13px] text-muted lg:px-3">
+          Retired
+        </p>
+        {#each journal.retiredMeasures as measure (measure)}
+          <NavRow
+            class="max-lg:py-2 max-lg:text-ink"
+            isChosen={stats.measure === measure}
+            data-glide={measure.id}
+            onclick={() => stats.show(measure)}
+          >
+            <span class="grid size-5 flex-none place-items-center">
+              <Icon node={Ruler} size={18} />
+            </span>
+            <span class="min-w-0 flex-1 truncate font-medium" data-tip-clipped>
+              {measure.name}
+            </span>
+            <span class="flex-none tabular-nums">
+              {shortDate(measure.retiredOn!, clock.today)}
+            </span>
+            <span class="text-muted lg:hidden">
+              <Icon node={ChevronRight} />
+            </span>
+          </NavRow>
+        {/each}
+      </div>
+    {/if}
   </div>
 {/if}

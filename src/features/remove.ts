@@ -1,5 +1,5 @@
 import { tick } from 'svelte'
-import type { Habit, Undo } from '../domain/journal.svelte'
+import type { Habit, Measure, Undo } from '../domain/journal.svelte'
 import { clock } from '../state/clock.svelte'
 import { screen } from '../state/screen.svelte'
 import { toast } from '../state/toast.svelte'
@@ -28,16 +28,16 @@ async function takeAway(text: string, remove: () => Undo) {
 export const removeWithUndo = (name: string, remove: () => Undo) =>
   takeAway(`${name} deleted`, remove)
 
-export const retire = (habit: Habit) =>
-  takeAway(`${habit.name} retired`, () => {
-    habit.retiredOn = clock.today
-    return () => (habit.retiredOn = undefined)
+export const retire = (item: Habit | Measure) =>
+  takeAway(`${item.name} retired`, () => {
+    item.retiredOn = clock.today
+    return () => (item.retiredOn = undefined)
   })
 
-export function bringBack(habit: Habit) {
+export function bringBack(item: Habit | Measure) {
   screen.dialog = null
-  glide(() => habit.bringBack(clock.today))
+  glide(() => item.bringBack(clock.today))
   // One may still offer to undo the retiring.
   toast.hide()
-  toast.say(`${habit.name} is back`)
+  toast.say(`${item.name} is back`)
 }

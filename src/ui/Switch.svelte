@@ -3,9 +3,11 @@
     label: string
     isOn: boolean
     onclick: () => void
+    /** Its name is already beside it. */
+    isBare?: boolean
   }
 
-  let { label, isOn, onclick }: Props = $props()
+  let { label, isOn, onclick, isBare = false }: Props = $props()
 </script>
 
 <button
@@ -13,9 +15,10 @@
   class="finger-room flex flex-none items-center gap-2.5 pressable hover:text-ink"
   role="switch"
   aria-checked={isOn}
+  aria-label={isBare ? label : undefined}
   {onclick}
 >
-  {label}
+  {#if !isBare}{label}{/if}
   <span class={['track', { on: isOn }]}><span class="thumb"></span></span>
 </button>
 

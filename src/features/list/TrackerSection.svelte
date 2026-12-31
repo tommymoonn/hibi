@@ -17,7 +17,10 @@
   $effect(() => {
     const tick = list.lastTick
     if (tick?.finished === 'day') swell(name.markNode(), index)
-    if (tick?.finished === 'tracker' && tracker.habits.includes(tick.habit)) {
+    if (
+      tick?.finished === 'tracker' &&
+      tracker.everyHabit.includes(tick.habit)
+    ) {
       pop(name.markNode())
     }
   })
@@ -50,6 +53,9 @@
         class="-mx-3 my-0.5"
       />
     {/if}
+  {/each}
+  {#each tracker.retiredAfter(screen.day) as habit (habit)}
+    <HabitRow {habit} />
   {/each}
   <AddHabit {tracker} />
 </section>

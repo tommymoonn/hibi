@@ -17,8 +17,8 @@ class Stats {
   #all: Choice[] = $derived([
     null,
     ...journal.everyHabit,
-    ...(journal.measures.length
-      ? (['measures', ...journal.measures] as const)
+    ...(journal.everyMeasure.length
+      ? (['measures', ...journal.measures, ...journal.retiredMeasures] as const)
       : []),
   ])
 

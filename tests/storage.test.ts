@@ -158,3 +158,29 @@ it('keeps measures, their goals and their numbers', () => {
     76.2,
   ])
 })
+
+it('keeps the days a habit is planned for, and whether it opens a note', () => {
+  saved.set('hibi:journal', FIRST_VERSION)
+  const before = open()!
+  before.habits[0]!.setPlan({ perWeek: 2, weekdays: [1, 6] }, 20812)
+  before.habits[0]!.opensNote = true
+  save(before)
+
+  const after = open()!.habits[0]!
+  expect(after.plan).toEqual({ perWeek: 2, weekdays: [1, 6] })
+  expect(after.opensNote).toBe(true)
+})
+
+it('keeps a retired measure and its numbers, off the list', () => {
+  saved.set('hibi:journal', FIRST_VERSION)
+  const before = open()!
+  const weight = before.addMeasure('Weight', 'kg')
+  weight.enter(20810, 75.8)
+  weight.retiredOn = 20820
+  save(before)
+
+  const after = open()!
+  expect(after.measures).toHaveLength(0)
+  expect(after.retiredMeasures[0]?.retiredOn).toBe(20820)
+  expect(after.retiredMeasures[0]?.on(20810)).toBe(75.8)
+})

@@ -1,5 +1,6 @@
 import { nextColor, type TrackerColor } from './colors'
-import { type Day, mondayOf } from './day'
+import type { Plan } from './cadence'
+import { type Day, mondayOf, weekdayOf } from './day'
 import { guessIcon, type TrackerIcon } from './icons'
 
 export interface HabitData {
@@ -7,6 +8,10 @@ export interface HabitData {
   id?: string
   name: string
   perWeek: number
+  /** From Monday at 0. Missing when any day will do. */
+  weekdays?: readonly number[]
+  /** Ticking it opens its note. */
+  opensNote?: boolean
   /** Missing until a plan changes. */
   pastPlans?: PastPlan[]
   since: Day
@@ -16,8 +21,12 @@ export interface HabitData {
   notes: [Day, string][]
 }
 
-/** An earlier plan, in days a week, and the Monday the next one began. */
-export type PastPlan = [until: Day, perWeek: number]
+/** An earlier plan, and the first day of the week the next one began. */
+export type PastPlan = [
+  until: Day,
+  perWeek: number,
+  weekdays?: readonly number[],
+]
 
 export interface TrackerData {
   id?: string
@@ -33,6 +42,7 @@ export interface MeasureData {
   unit: string
   /** One number to reach, or two to stay between. A null isn't filled in yet. */
   goal: (number | null)[]
+  retiredOn?: Day
   entries: [Day, number][]
 }
 
@@ -68,6 +78,8 @@ export class Habit {
   name = $state('')
   /** The plan, in days a week. */
   perWeek = $state(7)
+  weekdays: readonly number[] | undefined = $state.raw()
+  opensNote = $state(false)
   /** The day it was created. */
   since: Day = 0
   retiredOn: Day | undefined = $state()
@@ -87,6 +99,8 @@ export class Habit {
   load(data: HabitData) {
     this.name = data.name
     this.perWeek = data.perWeek
+    this.weekdays = data.weekdays
+    this.opensNote = data.opensNote ?? false
     this.since = data.since
     this.retiredOn = data.retiredOn
     this.#pastPlans = data.pastPlans ?? []
@@ -116,19 +130,33 @@ export class Habit {
   }
 
   /** The plan as it was on that day. None while it was retired. */
-  planOn(day: Day) {
+  planOn(day: Day): Plan {
     const past = this.#pastPlans.find(([until]) => day < until)
-    return past ? past[1] : this.perWeek
+    return past ? { perWeek: past[1], weekdays: past[2] } : this.plan
+  }
+
+  get plan(): Plan {
+    return { perWeek: this.perWeek, weekdays: this.weekdays }
+  }
+
+  /** Its plan names its days, and this isn't one. */
+  isDayOff(day: Day) {
+    const { weekdays } = this.planOn(day)
+    return !!weekdays && !weekdays.includes(weekdayOf(day))
   }
 
   /** Counts from this week on. Earlier weeks keep the plan they had. */
-  setPlan(perWeek: number, today: Day) {
+  setPlan({ perWeek, weekdays }: Plan, today: Day) {
     const monday = mondayOf(today)
     const hasChanged = this.#pastPlans.at(-1)?.[0] === monday
     if (this.since < monday && !hasChanged) {
-      this.#pastPlans = [...this.#pastPlans, [monday, this.perWeek]]
+      this.#pastPlans = [
+        ...this.#pastPlans,
+        [monday, this.perWeek, this.weekdays],
+      ]
     }
     this.perWeek = perWeek
+    this.weekdays = weekdays
   }
 
   /** Back on the list. The whole weeks it was away had no plan. */
@@ -137,7 +165,7 @@ export class Habit {
     const left = mondayOf(this.retiredOn) + 7
     const back = mondayOf(today)
     if (left < back) {
-      const plan: PastPlan = [left, this.perWeek]
+      const plan: PastPlan = [left, this.perWeek, this.weekdays]
       this.#pastPlans = [...this.#pastPlans, plan, [back, 0]]
     }
     this.retiredOn = undefined
@@ -147,13 +175,13 @@ export class Habit {
   isMet(day: Day) {
     let ticks = 0
     for (let d = mondayOf(day); d < day; d++) if (this.isDone(d)) ticks++
-    const plan = this.planOn(day)
-    return plan > 0 && ticks >= plan
+    const { perWeek } = this.planOn(day)
+    return perWeek > 0 && ticks >= perWeek
   }
 
-  /** Nothing left to do: ticked, or the week's plan is met without it. */
+  /** Nothing left to do: ticked, a day off, or the week's plan is met. */
   isSettled(day: Day) {
-    return this.isDone(day) || this.isMet(day)
+    return this.isDone(day) || this.isDayOff(day) || this.isMet(day)
   }
 
   toggle(day: Day) {
@@ -175,6 +203,8 @@ export class Habit {
       id: this.id,
       name: this.name,
       perWeek: this.perWeek,
+      weekdays: this.weekdays,
+      opensNote: this.opensNote,
       pastPlans: [...this.#pastPlans],
       since: this.since,
       retiredOn: this.retiredOn,
@@ -193,6 +223,15 @@ export class Tracker {
   everyHabit: Habit[] = $state([])
   /** The ones on the list. */
   habits = $derived(this.everyHabit.filter((habit) => !habit.isRetired))
+
+  /** Those it had on a past day, and has retired since. */
+  retiredAfter(day: Day) {
+    return this.everyHabit.filter(({ retiredOn }) => day < (retiredOn ?? day))
+  }
+
+  habitsOn(day: Day) {
+    return [...this.habits, ...this.retiredAfter(day)]
+  }
 
   constructor(data: TrackerData) {
     this.id = data.id ?? newId()
@@ -215,7 +254,7 @@ export class Tracker {
 
   /** Nothing in it is left to do. An empty tracker is never done. */
   isDone(day: Day) {
-    return isAllSettled(this.habits, day)
+    return isAllSettled(this.habitsOn(day), day)
   }
 
   toJSON(): TrackerData {
@@ -242,6 +281,7 @@ export class Measure {
       ? numbers.sort((a, b) => a - b)
       : []
   })
+  retiredOn: Day | undefined = $state()
 
   #entries: ReadonlyMap<Day, number> = $state.raw(new Map())
 
@@ -254,7 +294,16 @@ export class Measure {
     this.name = data.name
     this.unit = data.unit
     this.goal = data.goal
+    this.retiredOn = data.retiredOn
     this.#entries = new Map(data.entries)
+  }
+
+  get isRetired() {
+    return this.retiredOn !== undefined
+  }
+
+  bringBack() {
+    this.retiredOn = undefined
   }
 
   get entries() {
@@ -279,6 +328,7 @@ export class Measure {
       name: this.name,
       unit: this.unit,
       goal: [...this.goal],
+      retiredOn: this.retiredOn,
       entries: [...this.#entries],
     }
   }
@@ -295,7 +345,11 @@ const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
  */
 export class Journal {
   trackers: Tracker[] = $state([])
-  measures: Measure[] = $state([])
+  /** Those that are retired keep their place among the others. */
+  everyMeasure: Measure[] = $state([])
+  /** The ones on the list. */
+  measures = $derived(this.everyMeasure.filter((m) => !m.isRetired))
+  retiredMeasures = $derived(this.everyMeasure.filter((m) => m.isRetired))
   /** The ones on the list. */
   habits = $derived(this.trackers.flatMap((tracker) => tracker.habits))
   retired = $derived(
@@ -321,15 +375,20 @@ export class Journal {
       tracker.load(data.trackers[i]!, everyHabit),
     )
     this.trackers = trackers
-    this.measures = reload(
-      this.measures,
+    this.everyMeasure = reload(
+      this.everyMeasure,
       data.measures ?? [],
       (measure) => new Measure(measure),
     )
   }
 
   isDone(day: Day) {
-    return isAllSettled(this.habits, day)
+    return isAllSettled(this.habitsOn(day), day)
+  }
+
+  /** Those on the list that day, in its order. */
+  habitsOn(day: Day) {
+    return this.trackers.flatMap((tracker) => tracker.habitsOn(day))
   }
 
   trackerOf(habit: Habit) {
@@ -366,7 +425,7 @@ export class Journal {
       goal: [],
       entries: [],
     })
-    this.measures.push(measure)
+    this.everyMeasure.push(measure)
     return measure
   }
 
@@ -377,10 +436,12 @@ export class Journal {
   }
 
   moveMeasure(measure: Measure, place: number) {
-    const from = this.measures.indexOf(measure)
-    if (from === -1 || from === place) return
-    this.measures.splice(from, 1)
-    this.measures.splice(place, 0, measure)
+    const all = this.everyMeasure
+    const from = all.indexOf(measure)
+    if (from === -1) return
+    const next = this.measures.filter((other) => other !== measure)[place]
+    all.splice(from, 1)
+    all.splice(next ? all.indexOf(next) : all.length, 0, measure)
   }
 
   moveHabit(habit: Habit, to: Tracker, place?: number) {
@@ -399,9 +460,9 @@ export class Journal {
   }
 
   removeMeasure(measure: Measure): Undo {
-    const index = this.measures.indexOf(measure)
-    this.measures.splice(index, 1)
-    return () => putBack(this.measures, index, measure)
+    const index = this.everyMeasure.indexOf(measure)
+    this.everyMeasure.splice(index, 1)
+    return () => putBack(this.everyMeasure, index, measure)
   }
 
   removeHabit(habit: Habit): Undo {
@@ -419,7 +480,7 @@ export class Journal {
   toJSON(): JournalData {
     return {
       trackers: this.trackers.map((tracker) => tracker.toJSON()),
-      measures: this.measures.map((measure) => measure.toJSON()),
+      measures: this.everyMeasure.map((measure) => measure.toJSON()),
     }
   }
 }

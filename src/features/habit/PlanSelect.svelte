@@ -4,20 +4,27 @@
 </script>
 
 <script lang="ts">
-  import { cadence, plans } from '../../domain/cadence'
-  import type { Habit } from '../../domain/journal.svelte'
-  import { clock } from '../../state/clock.svelte'
+  import { cadence, keyOf, type Plan, plansFor } from '../../domain/cadence'
   import Select from '../../ui/Select.svelte'
 
-  let { habit, class: className }: { habit: Habit; class: string } = $props()
+  interface Props {
+    plan: Plan
+    onselect: (plan: Plan) => void
+    class: string
+  }
 
-  const options = plans.map((value) => ({ value, label: cadence(value) }))
+  let { plan, onselect, class: className }: Props = $props()
+
+  const plans = $derived(plansFor(plan))
+  const options = $derived(
+    plans.map((plan) => ({ value: keyOf(plan), label: cadence(plan) })),
+  )
 </script>
 
 <Select
-  class={['h-10 rounded-[10px] bg-cell', className].join(' ')}
+  class={className}
   label="How often"
   {options}
-  value={habit.perWeek}
-  onselect={(perWeek) => habit.setPlan(perWeek, clock.today)}
+  value={keyOf(plan)}
+  onselect={(key) => onselect(plans.find((plan) => keyOf(plan) === key)!)}
 />
