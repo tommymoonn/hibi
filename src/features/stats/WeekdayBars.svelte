@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { weekdays } from '../../domain/day'
   import type { Habit } from '../../domain/journal.svelte'
   import { weekdayShares } from '../../domain/progress'
   import { clock } from '../../state/clock.svelte'
@@ -9,19 +10,20 @@
   const HEIGHT = 76
   const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-  const weekdays = $derived(
+  const order = $derived(weekdays())
+  const shares = $derived(
     weekdayShares(habit, habit.lastDay(clock.today), period.days),
   )
 </script>
 
 <h3 class="text-[13px] text-muted">Share of each weekday done</h3>
 <div class="weekdays">
-  {#each weekdays as { done, all, share }, i (i)}
+  {#each shares as { done, all, share }, i (i)}
     <div data-tip="{done} of {all}">
       <span class="tabular-nums">{Math.round(share * 100)}%</span>
       <i class={{ none: !done }} style:height="{Math.max(2, share * HEIGHT)}px"
       ></i>
-      <span class="text-muted">{NAMES[i]}</span>
+      <span class="text-muted">{NAMES[order[i]!]}</span>
     </div>
   {/each}
 </div>

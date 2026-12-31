@@ -24,14 +24,22 @@ class ThemeChoice {
     if (isTheme(theme)) this.#chosen = theme
   }
 
+  /** Null to follow the system. */
+  get choice() {
+    return this.#chosen
+  }
+
   /** All at once. A fade would grey out every word halfway through. */
-  toggle() {
-    const next = this.current === 'dark' ? 'light' : 'dark'
+  choose(next: Theme | null) {
     withoutMotion(() => {
       this.#chosen = next
-      document.documentElement.dataset.theme = next
+      document.documentElement.dataset.theme = next ?? ''
     })
-    remember(KEY, next)
+    remember(KEY, next ?? '')
+  }
+
+  toggle() {
+    this.choose(this.current === 'dark' ? 'light' : 'dark')
   }
 
   /** Colours the browser around the page to match. */

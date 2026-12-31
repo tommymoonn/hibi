@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte'
 import type { Day } from '../domain/day'
 import type { Habit, Measure, Tracker } from '../domain/journal.svelte'
-import { glide, withoutMotion } from '../motion'
+import { glide, turn, withoutMotion } from '../motion'
 import { clock } from './clock.svelte'
 import { Writing } from './writing.svelte'
 
@@ -30,6 +30,9 @@ class Screen {
   scroller: HTMLElement | null = $state.raw(null)
 
   isToday = $derived(this.daysBack <= 0)
+  /** Hibi's own settings are open. */
+  hasPreferences = $state(false)
+  isCovered = $derived(!!this.dialog || !!this.note || this.hasPreferences)
 
   #scroll: Record<Tab, number> = { list: 0, stats: 0, notes: 0 }
 
@@ -97,9 +100,11 @@ class Screen {
 
   /** Earlier days are further back. Every tick changes at once, so none animate. */
   showDay(daysBack: number) {
+    const before = this.day
     withoutMotion(() => {
       this.#pastDay = daysBack > 0 ? clock.today - daysBack : null
     })
+    if (this.day !== before) turn(this.day < before ? -1 : 1)
   }
 }
 

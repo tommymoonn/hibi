@@ -1,8 +1,9 @@
 <!-- Where you are in the app. A page's own controls sit beside its title. -->
 <script lang="ts">
+  import { Settings } from 'lucide'
   import { screen, type Tab } from '../state/screen.svelte'
+  import IconButton from '../ui/IconButton.svelte'
   import ThemeToggle from '../ui/ThemeToggle.svelte'
-  import Backup from './Backup.svelte'
   import TabIcon from './TabIcon.svelte'
 
   interface Props {
@@ -66,7 +67,15 @@
         </button>
       {/each}
     </nav>
-    <div class="-mr-2 flex items-center gap-1"><Backup /><ThemeToggle /></div>
+    <div class="-mr-2 flex items-center gap-1">
+      <ThemeToggle />
+      <IconButton
+        icon={Settings}
+        label="Settings"
+        class="text-muted hover:text-ink"
+        onclick={() => (screen.hasPreferences = true)}
+      />
+    </div>
   </div>
 </div>
 

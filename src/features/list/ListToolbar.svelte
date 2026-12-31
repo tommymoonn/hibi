@@ -27,5 +27,14 @@
       onclick={() => screen.showDay(screen.daysBack - 1)}
     />
   </div>
-  <Button icon={Plus} label="Add tracker" onclick={() => list.addTracker()} />
+  <span class="max-sm:hidden">
+    <Button icon={Plus} label="Add tracker" onclick={() => list.addTracker()} />
+  </span>
+  <span class="sm:hidden">
+    <IconButton
+      icon={Plus}
+      label="Add tracker"
+      onclick={() => list.addTracker()}
+    />
+  </span>
 </div>
