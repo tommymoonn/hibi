@@ -8,6 +8,7 @@
   import NotesSearch from './features/notes/NotesSearch.svelte'
   import NotesView from './features/notes/NotesView.svelte'
   import PageTitle from './features/PageTitle.svelte'
+  import Preferences from './features/Preferences.svelte'
   import Settings from './features/Settings.svelte'
   import Shortcuts from './features/Shortcuts.svelte'
   import StatsToolbar from './features/stats/StatsToolbar.svelte'
@@ -49,6 +50,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || event.repeat || isTyping(event)) return
+    if (screen.hasPreferences) return
     const key = keyName(event)
     if (key === 'z' && (event.ctrlKey || event.metaKey) && toast.canUndo) {
       event.preventDefault()
@@ -105,6 +107,7 @@
 </div>
 
 <Settings />
+<Preferences />
 
 <Modal
   content={screen.note}

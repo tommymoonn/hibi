@@ -64,7 +64,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || isTyping(event)) return
-    if (screen.dialog || screen.note) return
+    if (screen.isCovered) return
 
     const key = keyName(event)
     const isArrow = ['up', 'down', 'left', 'right'].includes(key)

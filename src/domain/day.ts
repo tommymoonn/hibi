@@ -1,3 +1,5 @@
+import { calendar } from './calendar.svelte'
+
 /**
  * A calendar day in the user's own time zone, counted from 1 January 1970.
  * Neighbouring days differ by one, whatever the clocks do in between.
@@ -9,22 +11,25 @@ const MS_PER_DAY = 864e5
 export const toDay = (date: Date): Day =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY
 
-/** A night out late still belongs to the day before: a day ends at 4am. */
-const DAY_ENDS_AT = 4
-
 /** Past midnight, with the day not over yet. */
-export const isLate = (now: Date) => now.getHours() < DAY_ENDS_AT
+export const isLate = (now: Date) => now.getHours() < calendar.dayEndsAt
 
 /** The day being lived, which isn't always the calendar's. */
 export const currentDay = (now: Date): Day => toDay(now) - (isLate(now) ? 1 : 0)
 
 /** When either of those next changes. */
 export const nextChange = (now: Date) =>
-  new Date(now).setHours(isLate(now) ? DAY_ENDS_AT : 24, 0, 0, 0)
+  new Date(now).setHours(isLate(now) ? calendar.dayEndsAt : 24, 0, 0, 0)
 
-/** Weeks start on Monday. 1 January 1970 was a Thursday. */
-export const weekOf = (day: Day) => Math.floor((day + 3) / 7)
-export const weekStart = (week: number): Day => week * 7 - 3
+/** Days from the start of its week to 1 January 1970, a Thursday. */
+const offset = () => (10 - calendar.weekStart) % 7
+export const weekOf = (day: Day) => Math.floor((day + offset()) / 7)
+export const weekStart = (week: number): Day => week * 7 - offset()
+/** Monday is 0, whatever weeks start on. */
+export const weekdayOf = (day: Day) => (((day + 3) % 7) + 7) % 7
+/** All seven, in the order weeks run. */
+export const weekdays = () =>
+  Array.from({ length: 7 }, (_, i) => (calendar.weekStart + i) % 7)
 export const mondayOf = (day: Day) => weekStart(weekOf(day))
 
 /** The first of the month, or of one so many months away. */
@@ -48,7 +53,7 @@ const dateParts = { weekday: 'short', day: 'numeric', month: 'short' } as const
 const thisYear = formatter(dateParts)
 const otherYear = formatter({ ...dateParts, year: 'numeric' })
 const year = formatter({ year: 'numeric' })
-const shortWeekday = formatter({ weekday: 'short' })
+export const shortWeekday = formatter({ weekday: 'short' })
 const monthDay = formatter({ day: 'numeric', month: 'short' })
 const monthDayYear = formatter({
   day: 'numeric',

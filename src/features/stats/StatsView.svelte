@@ -28,7 +28,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || isTyping(event)) return
-    if (screen.dialog || screen.note || isEmpty) return
+    if (screen.isCovered || isEmpty) return
     const key = keyName(event)
     const { habit } = stats
     const isArrow = key === 'up' || key === 'down'

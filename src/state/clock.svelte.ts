@@ -1,3 +1,4 @@
+import './calendar.svelte'
 import { currentDay, isLate, nextChange } from '../domain/day'
 
 class Clock {

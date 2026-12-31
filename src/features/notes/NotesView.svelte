@@ -65,7 +65,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || hasModifier(event) || isTyping(event)) return
-    if (event.repeat || screen.dialog || screen.note) return
+    if (event.repeat || screen.isCovered) return
     if (keyName(event) !== '/' || !shortcuts.allows('/')) return
     event.preventDefault()
     input.useKeys()

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { dayTitle, weekday } from '../domain/day'
+  import { calendar } from '../state/calendar.svelte'
   import { clock } from '../state/clock.svelte'
   import { journal } from '../state/journal.svelte'
   import { screen, type Tab } from '../state/screen.svelte'
@@ -50,7 +51,7 @@
     <p
       class="whitespace-nowrap text-muted max-sm:absolute max-sm:top-full max-sm:left-0 max-sm:mt-1 max-sm:text-[13px] max-sm:leading-4"
     >
-      Still {weekday(clock.today)} until 4am
+      Still {weekday(clock.today)} until {calendar.dayEndsAt}am
     </p>
   {/if}
 </div>

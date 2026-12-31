@@ -10,9 +10,10 @@
     monthHeading,
     monthStart,
     plainDate,
+    weekdays,
   } from '../../domain/day'
   import { clock } from '../../state/clock.svelte'
-  import { keyName } from '../../state/input.svelte'
+  import { input, keyName } from '../../state/input.svelte'
   import { screen } from '../../state/screen.svelte'
   import Button from '../../ui/Button.svelte'
   import Icon from '../../ui/Icon.svelte'
@@ -43,6 +44,7 @@
   async function onkeydown(event: KeyboardEvent) {
     // The list behind has its own use for every key.
     event.stopPropagation()
+    input.useKeys()
     const step = STEPS[keyName(event)]
     if (!step) return
     event.preventDefault()
@@ -93,8 +95,10 @@
       <div
         class="mt-1 grid h-[252px] grid-cols-7 grid-rows-[24px_repeat(6,38px)] place-items-center"
       >
-        {#each WEEKDAYS as name, i (i)}
-          <span class="text-[13px] text-muted" aria-hidden="true">{name}</span>
+        {#each weekdays() as i (i)}
+          <span class="text-[13px] text-muted" aria-hidden="true">
+            {WEEKDAYS[i]}
+          </span>
         {/each}
         {#each days as day (day)}
           {const isChosen = $derived(day === screen.day)}

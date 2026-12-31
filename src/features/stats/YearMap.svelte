@@ -11,6 +11,7 @@
     mondayOf,
     monthName,
     shortDate,
+    shortWeekday,
   } from '../../domain/day'
   import type { Habit } from '../../domain/journal.svelte'
   import { firstLine } from '../../domain/note'
@@ -75,7 +76,9 @@
     {/each}
   </div>
   <div class="names" aria-hidden="true">
-    <span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span>
+    {#each [0, 2, 4, 6] as offset (offset)}
+      <span>{shortWeekday(start + offset)}</span>
+    {/each}
   </div>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div

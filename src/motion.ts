@@ -1,8 +1,8 @@
 import { flushSync } from 'svelte'
 
 /**
- * Motion here answers something the user did, and never plays for moving
- * around. Only small marks bounce; surfaces ease out and stop where they land.
+ * Only small marks bounce. Surfaces ease out, and changing days by
+ * keyboard is instant.
  */
 
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
@@ -95,6 +95,21 @@ export const reveal = (element: Element | null | undefined) =>
     ],
     { duration: 280, delay: 120, easing: EASE_OUT, fill: 'backwards' },
   )
+
+/** What a change of day brings in, from the side that day is on. */
+export function turn(from: -1 | 1) {
+  if (document.documentElement.dataset.input === 'keys') return
+  for (const element of document.querySelectorAll('h1, main')) {
+    play(
+      element,
+      [
+        { opacity: 0, transform: `translateX(${from * 36}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 240, easing: EASE_OUT },
+    )
+  }
+}
 
 /** Applies a change in one step, and settles anything already moving. */
 export function withoutMotion(change: () => void) {
