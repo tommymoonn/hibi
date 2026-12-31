@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { ChevronLeft, Trash2 } from 'lucide'
-  import { dateName } from '../../domain/day'
+  import { Archive, ArchiveRestore, ChevronLeft, Trash2 } from 'lucide'
+  import { dateName, shortDate } from '../../domain/day'
   import type { Measure } from '../../domain/journal.svelte'
   import {
     average,
@@ -17,6 +17,7 @@
   import GoalNumbers from '../measure/GoalNumbers.svelte'
   import GoalSelect from '../measure/GoalSelect.svelte'
   import UnitField from '../measure/UnitField.svelte'
+  import { bringBack, retire } from '../remove'
   import MeasureChart from './MeasureChart.svelte'
   import { period } from './period.svelte'
   import { stats } from './stats.svelte'
@@ -86,10 +87,21 @@
         <div
           class="flex flex-1 flex-wrap content-start items-center gap-2 max-[80rem]:min-h-[88px] max-sm:basis-full"
         >
-          <UnitField {measure} class="w-[88px]" />
-          <GoalSelect {measure} class="w-[176px] max-sm:flex-1" />
-          <GoalNumbers {measure} />
+          {#if measure.retiredOn === undefined}
+            <UnitField {measure} class="w-[88px]" />
+            <GoalSelect {measure} class="w-[176px] max-sm:flex-1" />
+            <GoalNumbers {measure} />
+          {:else}
+            <p class="flex h-10 items-center text-muted">
+              Retired {shortDate(measure.retiredOn, clock.today)}
+            </p>
+          {/if}
         </div>
+        <Button
+          icon={measure.isRetired ? ArchiveRestore : Archive}
+          label={measure.isRetired ? 'Bring back' : 'Retire'}
+          onclick={() => (measure.isRetired ? bringBack : retire)(measure)}
+        />
         <Button
           icon={Trash2}
           label="Delete"

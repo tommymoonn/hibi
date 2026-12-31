@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Archive, ArchiveRestore, ChevronLeft, Trash2 } from 'lucide'
-  import { cadence } from '../../domain/cadence'
+  import { cadence, type Plan } from '../../domain/cadence'
   import { colorValue } from '../../domain/colors'
   import { shortDate } from '../../domain/day'
   import type { Habit } from '../../domain/journal.svelte'
@@ -13,6 +13,7 @@
   import NameField from '../../ui/NameField.svelte'
   import PlanSelect, { PLAN_INFO } from '../habit/PlanSelect.svelte'
   import TrackerSelect from '../habit/TrackerSelect.svelte'
+  import WeekdayPicks from '../habit/WeekdayPicks.svelte'
   import { bringBack, retire } from '../remove'
   import HabitNotes from './HabitNotes.svelte'
   import LongestRuns from './LongestRuns.svelte'
@@ -23,6 +24,8 @@
   import YearMap from './YearMap.svelte'
 
   let { habit }: { habit: Habit } = $props()
+
+  const setPlan = (plan: Plan) => habit.setPlan(plan, clock.today)
 
   const tracker = $derived(journal.trackerOf(habit))
   const end = $derived(habit.lastDay(clock.today))
@@ -93,11 +96,20 @@
       <div class="mt-3 flex flex-wrap items-center gap-2">
         {#if habit.retiredOn === undefined}
           <TrackerSelect {habit} class="w-[176px] max-sm:flex-1" />
-          <PlanSelect {habit} class="w-[176px] max-sm:flex-1" />
+          <PlanSelect
+            class="h-10 w-[176px] rounded-[10px] bg-cell max-sm:flex-1"
+            plan={habit.plan}
+            onselect={setPlan}
+          />
+          <WeekdayPicks
+            class="w-[248px] max-sm:w-full"
+            plan={habit.plan}
+            onselect={setPlan}
+          />
           <span class="max-sm:hidden"><Info text={PLAN_INFO} /></span>
         {:else}
           <p class="flex h-10 items-center text-muted">
-            {tracker?.name} · {cadence(habit.perWeek)} · Retired {shortDate(
+            {tracker?.name} · {cadence(habit.plan)} · Retired {shortDate(
               habit.retiredOn,
               clock.today,
             )}

@@ -1,7 +1,10 @@
 <script lang="ts">
   import { PenLine, SlidersHorizontal } from 'lucide'
+  import { cadence } from '../../domain/cadence'
+  import { shortDate } from '../../domain/day'
   import type { Habit } from '../../domain/journal.svelte'
   import { tidyNote } from '../../domain/note'
+  import { clock } from '../../state/clock.svelte'
   import { screen } from '../../state/screen.svelte'
   import Checkmark from '../../ui/Checkmark.svelte'
   import IconButton from '../../ui/IconButton.svelte'
@@ -14,6 +17,15 @@
   const isDone = $derived(habit.isDone(screen.day))
   /** Stays said once ticked, or the rows below would jump. */
   const isMet = $derived(habit.isMet(screen.day))
+  /** Not planned that day, but there for whoever does it anyway. */
+  const isOff = $derived(!isMet && habit.isDayOff(screen.day))
+  const line = $derived.by(() => {
+    if (habit.retiredOn !== undefined) {
+      return `Retired ${shortDate(habit.retiredOn, clock.today)}`
+    }
+    if (isMet) return 'Done for the week'
+    return isOff ? cadence(habit.planOn(screen.day)) : ''
+  })
   const note = $derived(screen.noteOf(habit, screen.day))
   const isCursor = $derived(list.cursor === habit)
   const tabindex = $derived(isCursor ? 0 : -1)
@@ -24,15 +36,15 @@
 <div
   class={[
     'row group/row relative isolate -mx-3 my-0.5 rounded-[10px] px-3 select-none',
-    { done: isDone, lit: isCursor && !list.adding },
+    { done: isDone, off: isOff, lit: isCursor && !list.adding },
   ]}
   data-glide={habit.id}
-  data-habit
+  data-habit={habit.isRetired ? undefined : ''}
   data-cursor={isCursor || undefined}
   hidden={reorder.habit?.item === habit}
-  {@attach reorder.liftHabit(habit)}
+  {@attach !habit.isRetired && reorder.liftHabit(habit)}
 >
-  <Grip top={15} />
+  {#if !habit.isRetired}<Grip top={15} />{/if}
   <div class="flex items-start gap-1">
     <!-- Pressable across the whole row, underneath the other buttons. -->
     <button
@@ -77,9 +89,9 @@
     </div>
   </div>
 
-  {#if isMet}
+  {#if line}
     <p class="-mt-1.5 pb-2.5 pl-[35px] text-[13px] text-(--quiet)">
-      Done for the week
+      {line}
     </p>
   {/if}
   {#if note}
@@ -162,6 +174,16 @@
     scale: 0.84;
     transition-duration: 120ms, 120ms, 100ms;
     transition-timing-function: ease;
+  }
+
+  .off:not(.done) {
+    .tick {
+      color: var(--color-muted);
+    }
+
+    .box {
+      box-shadow: inset 0 0 0 1.75px var(--color-edge);
+    }
   }
 
   .done .box {

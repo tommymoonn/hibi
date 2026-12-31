@@ -1,8 +1,10 @@
 <!-- A blank to fill in, so that it never looks like something to tick. -->
 <script lang="ts">
   import { SlidersHorizontal } from 'lucide'
+  import { shortDate } from '../../domain/day'
   import type { Measure } from '../../domain/journal.svelte'
   import { goalInWords, withUnit } from '../../domain/measure'
+  import { clock } from '../../state/clock.svelte'
   import { screen } from '../../state/screen.svelte'
   import IconButton from '../../ui/IconButton.svelte'
   import AmountField from '../measure/AmountField.svelte'
@@ -16,7 +18,7 @@
   /** Enter goes from one blank to the next, and back to the habits after. */
   function next(field: HTMLInputElement) {
     const fields = [
-      ...document.querySelectorAll<HTMLInputElement>('[data-measure] input'),
+      ...document.querySelectorAll<HTMLInputElement>('.blank input'),
     ]
     const after = fields[fields.indexOf(field) + 1]
     if (after) after.focus()
@@ -30,13 +32,16 @@
 <div
   class="cell min-w-0"
   data-glide={measure.id}
-  data-measure
+  data-measure={measure.isRetired ? undefined : ''}
   hidden={reorder.measure?.item === measure}
-  {@attach reorder.liftMeasure(measure, '.measure-name')}
+  {@attach !measure.isRetired && reorder.liftMeasure(measure, '.measure-name')}
 >
   <div class="flex h-[30px] items-center justify-between gap-2">
     <span
-      class="measure-name grow cursor-grab truncate font-medium text-muted select-none"
+      class={[
+        'measure-name grow truncate font-medium text-muted select-none',
+        { 'cursor-grab': !measure.isRetired },
+      ]}
       data-tip-clipped
     >
       {measure.name}
@@ -63,7 +68,11 @@
   </label>
   <!-- Keeps its line without a goal, or setting one would move the page. -->
   <p class="mt-1.5 h-5 truncate text-[13px] leading-5 text-muted">
-    {goal && `Goal ${goal}`}
+    {#if measure.retiredOn !== undefined}
+      Retired {shortDate(measure.retiredOn, clock.today)}
+    {:else}
+      {goal && `Goal ${goal}`}
+    {/if}
   </p>
 </div>
 

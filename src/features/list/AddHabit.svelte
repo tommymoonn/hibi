@@ -4,11 +4,12 @@
 -->
 <script lang="ts">
   import { Plus } from 'lucide'
-  import { cadence, plans } from '../../domain/cadence'
+  import type { Plan } from '../../domain/cadence'
   import type { Tracker } from '../../domain/journal.svelte'
   import { keyName } from '../../state/input.svelte'
   import Icon from '../../ui/Icon.svelte'
-  import Select from '../../ui/Select.svelte'
+  import PlanSelect from '../habit/PlanSelect.svelte'
+  import WeekdayPicks from '../habit/WeekdayPicks.svelte'
   import { leaving } from './leaving'
   import { list } from './list.svelte'
 
@@ -16,7 +17,11 @@
 
   let field = $state<HTMLInputElement>()
   const isOpen = $derived(list.adding === tracker)
-  const options = plans.map((value) => ({ value, label: cadence(value) }))
+
+  function setPlan(plan: Plan) {
+    list.plan = plan
+    if (field) focusEnd(field)
+  }
 
   function focusEnd(input: HTMLInputElement) {
     input.focus({ preventScroll: true })
@@ -65,24 +70,24 @@
         {@attach focusEnd}
       />
       <!-- Under the field, over what's below: a column is too narrow for both. -->
-      <div
-        class="floating absolute inset-x-0 top-[calc(100%+6px)] z-20 flex h-[52px] items-center gap-1 p-1.5"
-      >
-        <Select
-          class="h-full min-w-0 flex-1 rounded-[9px]"
-          label="How often"
-          {options}
-          value={list.perWeek}
-          onselect={(perWeek) => {
-            list.perWeek = perWeek
-            if (field) focusEnd(field)
-          }}
+      <div class="floating absolute inset-x-0 top-[calc(100%+6px)] z-20 p-1.5">
+        <div class="flex h-10 items-center gap-1">
+          <PlanSelect
+            class="h-full min-w-0 flex-1 rounded-[9px]"
+            plan={list.plan}
+            onselect={setPlan}
+          />
+          <button
+            class="h-full rounded-[9px] bg-ink px-4 font-medium text-ground pressable hover:bg-ink/85 active:bg-ink/75"
+          >
+            Add
+          </button>
+        </div>
+        <WeekdayPicks
+          class="mt-1.5"
+          plan={list.plan}
+          onselect={(plan) => (list.plan = plan)}
         />
-        <button
-          class="h-full rounded-[9px] bg-ink px-4 font-medium text-ground pressable hover:bg-ink/85 active:bg-ink/75"
-        >
-          Add
-        </button>
       </div>
     </form>
   {:else}

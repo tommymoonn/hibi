@@ -19,8 +19,10 @@
 <h3 class="text-[13px] text-muted">Share of each weekday done</h3>
 <div class="weekdays">
   {#each shares as { done, all, share }, i (i)}
-    <div data-tip="{done} of {all}">
-      <span class="tabular-nums">{Math.round(share * 100)}%</span>
+    <div data-tip={all ? `${done} of ${all}` : 'Not planned'}>
+      <span class="tabular-nums">
+        {all ? `${Math.round(share * 100)}%` : ''}
+      </span>
       <i class={{ none: !done }} style:height="{Math.max(2, share * HEIGHT)}px"
       ></i>
       <span class="text-muted">{NAMES[order[i]!]}</span>

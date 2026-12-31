@@ -1,14 +1,25 @@
 <script lang="ts">
-  import { Archive, ArchiveRestore, Layers, Repeat, Trash2 } from 'lucide'
+  import {
+    Archive,
+    ArchiveRestore,
+    Layers,
+    PenLine,
+    Repeat,
+    Trash2,
+  } from 'lucide'
+  import type { Plan } from '../../domain/cadence'
   import type { Habit } from '../../domain/journal.svelte'
+  import { clock } from '../../state/clock.svelte'
   import { screen } from '../../state/screen.svelte'
   import Button from '../../ui/Button.svelte'
   import CloseButton from '../../ui/CloseButton.svelte'
   import NameField from '../../ui/NameField.svelte'
   import SettingsRow from '../../ui/SettingsRow.svelte'
+  import Switch from '../../ui/Switch.svelte'
   import { bringBack, retire } from '../remove'
   import PlanSelect, { PLAN_INFO } from './PlanSelect.svelte'
   import TrackerSelect from './TrackerSelect.svelte'
+  import WeekdayPicks from './WeekdayPicks.svelte'
 
   interface Props {
     habit: Habit
@@ -16,6 +27,8 @@
   }
 
   let { habit, onclose }: Props = $props()
+
+  const setPlan = (plan: Plan) => habit.setPlan(plan, clock.today)
 
   const WIDTH = 'w-[min(238px,45vw)]'
 </script>
@@ -35,10 +48,27 @@
 
   {#if !habit.isRetired}
     <SettingsRow icon={Repeat} label="How often" info={PLAN_INFO}>
-      <PlanSelect {habit} class={WIDTH} />
+      <PlanSelect
+        class="h-10 rounded-[10px] bg-cell {WIDTH}"
+        plan={habit.plan}
+        onselect={setPlan}
+      />
     </SettingsRow>
+    <WeekdayPicks class="-mt-1.5" plan={habit.plan} onselect={setPlan} />
     <SettingsRow icon={Layers} label="Tracker">
       <TrackerSelect {habit} class={WIDTH} />
+    </SettingsRow>
+    <SettingsRow
+      icon={PenLine}
+      label="Write when ticked"
+      info="Ticking it opens its note for that day."
+    >
+      <Switch
+        label="Write when ticked"
+        isBare
+        isOn={habit.opensNote}
+        onclick={() => (habit.opensNote = !habit.opensNote)}
+      />
     </SettingsRow>
   {/if}
 

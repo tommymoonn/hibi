@@ -18,7 +18,7 @@
   import { stats } from './stats.svelte'
 
   const isEmpty = $derived(
-    !journal.everyHabit.length && !journal.measures.length,
+    !journal.everyHabit.length && !journal.everyMeasure.length,
   )
 
   const focusChosen = () =>

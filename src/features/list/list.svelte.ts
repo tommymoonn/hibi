@@ -1,4 +1,5 @@
 import { flushSync } from 'svelte'
+import type { Plan } from '../../domain/cadence'
 import { Habit, type Tracker } from '../../domain/journal.svelte'
 import { clock } from '../../state/clock.svelte'
 import { input } from '../../state/input.svelte'
@@ -16,7 +17,7 @@ interface Tick {
   finished: 'habit' | 'tracker' | 'day'
 }
 
-const DAILY = 7
+const DAILY: Plan = { perWeek: 7 }
 
 const show = (selector: string) =>
   document.querySelector(selector)?.scrollIntoView({ block: 'nearest' })
@@ -29,7 +30,7 @@ class List {
   adding: Adding = $state.raw(null)
   /** What's in the open field. It follows the field to another tracker. */
   name = $state('')
-  perWeek = $state(DAILY)
+  plan: Plan = $state.raw(DAILY)
   unit = $state('')
 
   /** What was just added or moved, for those who can't see it. */
@@ -42,7 +43,7 @@ class List {
 
   /** The habit that keys act on. */
   cursor = $derived.by(() => {
-    const { habits } = journal
+    const habits = journal.habitsOn(screen.day)
     if (this.#cursor && habits.includes(this.#cursor)) return this.#cursor
     return habits[0] ?? null
   })
@@ -55,7 +56,7 @@ class List {
   // --- The cursor
 
   moveCursor(step: 1 | -1) {
-    const { habits } = journal
+    const habits = journal.habitsOn(screen.day)
     if (!this.cursor) return
     const index = habits.indexOf(this.cursor) + step
     this.#cursor = habits[(index + habits.length) % habits.length]!
@@ -118,6 +119,7 @@ class List {
     this.lastTick = { habit, finished }
     flushSync()
     this.lastTick = null
+    if (habit.opensNote && !habit.notes.has(day)) screen.openNote(habit, day)
   }
 
   // --- Adding
@@ -148,7 +150,7 @@ class List {
 
   #reset() {
     this.name = ''
-    this.perWeek = DAILY
+    this.plan = DAILY
     this.unit = ''
   }
 
@@ -193,10 +195,9 @@ class List {
   }
 
   #add(name: string, tracker: Tracker) {
-    const { perWeek } = this
     const habit = new Habit({
       name,
-      perWeek,
+      ...this.plan,
       since: clock.today,
       days: [],
       notes: [],

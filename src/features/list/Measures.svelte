@@ -1,5 +1,7 @@
 <!-- The day's numbers, apart from what gets ticked. -->
 <script lang="ts">
+  import { journal } from '../../state/journal.svelte'
+  import { screen } from '../../state/screen.svelte'
   import AddMeasure from './AddMeasure.svelte'
   import MeasureCell from './MeasureCell.svelte'
   import { reorder } from './reorder.svelte'
@@ -7,6 +9,11 @@
 
   /** As many as the trackers above have, to stay in line with them. */
   let { columns }: { columns: number } = $props()
+
+  /** Still there on the days before they went. */
+  const retired = $derived(
+    journal.retiredMeasures.filter((m) => screen.day < m.retiredOn!),
+  )
 </script>
 
 <section
@@ -25,6 +32,9 @@
       {:else if reorder.measure}
         <Slot height={reorder.measure.height} lands={reorder.measure.item.id} />
       {/if}
+    {/each}
+    {#each retired as measure (measure)}
+      <MeasureCell {measure} />
     {/each}
     <AddMeasure />
   </div>

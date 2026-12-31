@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toDay } from '../src/domain/day'
-import { Habit } from '../src/domain/journal.svelte'
+import { guessIcon } from '../src/domain/icons'
+import { Habit, Journal } from '../src/domain/journal.svelte'
 import { bestRun, currentRun, planKept } from '../src/domain/progress'
 
 /** Monday 7 to Sunday 27 December 2026 are three whole weeks. */
@@ -58,10 +59,22 @@ describe('the share of the plan kept', () => {
 it('judges earlier weeks by the plan they had', () => {
   // Twice a week for two weeks, then daily from Monday 21 December.
   const read = habit(2, [7, 9, 15, 17, 21, 22, 23], 7)
-  read.setPlan(7, december(23))
+  read.setPlan({ perWeek: 7 }, december(23))
   const reopened = new Habit(read.toJSON())
   expect(planKept(reopened, december(23), 17).share).toBe(1)
   expect(bestRun(reopened)).toEqual({ length: 2, unit: 'week' })
+})
+
+it('keeps the weekdays earlier weeks were planned for', () => {
+  const run = habit(3, [], 7)
+  run.setPlan({ perWeek: 3, weekdays: [0, 2, 4] }, december(7))
+  // Tuesdays and Thursdays from Monday 21 December.
+  run.setPlan({ perWeek: 2, weekdays: [1, 3] }, december(23))
+  const reopened = new Habit(run.toJSON())
+  const daysOff = (dates: number[]) =>
+    dates.filter((date) => reopened.isDayOff(december(date)))
+  expect(daysOff([14, 15, 16, 17, 18])).toEqual([15, 17])
+  expect(daysOff([21, 22, 23, 24, 25])).toEqual([21, 23, 25])
 })
 
 it('does not count a daily habit as behind before the day is over', () => {
@@ -85,5 +98,20 @@ describe('what is left for tonight', () => {
     // One tick so far, then a new week.
     expect(twice.isSettled(december(8))).toBe(false)
     expect(twice.isSettled(december(14))).toBe(false)
+  })
+
+  it('leaves out a habit on its days off', () => {
+    const run = habit(3, [])
+    run.setPlan({ perWeek: 3, weekdays: [0, 2, 4] }, december(7))
+    const journal = new Journal({
+      trackers: [
+        { name: 'Body', color: 'blue', icon: guessIcon(''), habits: [] },
+      ],
+    })
+    journal.trackers[0]!.insert(run)
+    journal.trackers[0]!.insert(habit(7, [21, 22]))
+    expect(journal.isDone(december(21))).toBe(false)
+    expect(journal.isDone(december(22))).toBe(true)
+    expect(journal.isDone(december(24))).toBe(false)
   })
 })
